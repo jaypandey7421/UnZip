@@ -5,6 +5,8 @@ import { posts, users, readingList } from "../db/schema";
 import { eq, desc } from "drizzle-orm";
 import SaveButton from "@/components/SaveButton";
 import Navbar from "@/components/Navbar";
+import Link from "next/link";
+import Footer from "@/components/Footer";
 
 export default async function Home() {
   const { userId } = await auth();
@@ -188,55 +190,61 @@ export default async function Home() {
             const category = post.category || "Writing";
 
             return (
-              <article key={post.id || idx} className="group cursor-pointer">
-                <div className="aspect-[4/3] w-full mb-6 overflow-hidden  bg-surface-container relative">
-                  <img
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                    src={getCleanCoverImage(post.coverImage)}
-                    alt={post.title}
-                  />
-                  <SaveButton
-                    postId={post.id}
-                    initialSaved={savedPostIds.has(post.id)}
-                    isSignedIn={!!userId}
-                  />
-                </div>
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
-                    {category}
-                  </span>
-                  <span className="font-label text-caption text-secondary">{dateStr}</span>
-                  {post.readTimeMinutes && (
-                    <span className="font-label text-caption text-secondary/60 ml-auto">
-                      {post.readTimeMinutes} min read
-                    </span>
-                  )}
-                </div>
-                <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
-                  {post.title}
-                </h3>
-                <p className="font-body text-body-md text-secondary line-clamp-3">
-                  {post.excerpt}
-                </p>
-                {post.author && (
-                  <div className="mt-4 flex items-center gap-2">
-                    {post.author.imageUrl ? (
-                      <img
-                        className="w-6 h-6 rounded-full"
-                        src={post.author.imageUrl}
-                        alt={post.author.username || ""}
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold">
-                        {(post.author.firstName || "U")[0]}
-                      </div>
-                    )}
-                    <span className="font-label text-caption text-secondary">
-                      By {post.author.firstName || post.author.username || "Anonymous"}
-                    </span>
+              <Link
+                key={post.id || idx}
+                href={`/posts/${post.slug || post.id}`}
+                className="group block cursor-pointer"
+              >
+                <article>
+                  <div className="aspect-[4/3] w-full mb-6 overflow-hidden  bg-surface-container relative">
+                    <img
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                      src={getCleanCoverImage(post.coverImage)}
+                      alt={post.title}
+                    />
+                    <SaveButton
+                      postId={post.id}
+                      initialSaved={savedPostIds.has(post.id)}
+                      isSignedIn={!!userId}
+                    />
                   </div>
-                )}
-              </article>
+                  <div className="flex items-center gap-3 mb-3">
+                    <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
+                      {category}
+                    </span>
+                    <span className="font-label text-caption text-secondary">{dateStr}</span>
+                    {post.readTimeMinutes && (
+                      <span className="font-label text-caption text-secondary/60 ml-auto">
+                        {post.readTimeMinutes} min read
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
+                    {post.title}
+                  </h3>
+                  <p className="font-body text-body-md text-secondary line-clamp-3">
+                    {post.excerpt}
+                  </p>
+                  {post.author && (
+                    <div className="mt-4 flex items-center gap-2">
+                      {post.author.imageUrl ? (
+                        <img
+                          className="w-6 h-6 rounded-full"
+                          src={post.author.imageUrl}
+                          alt={post.author.username || ""}
+                        />
+                      ) : (
+                        <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold">
+                          {(post.author.firstName || "U")[0]}
+                        </div>
+                      )}
+                      <span className="font-label text-caption text-secondary">
+                        By {post.author.firstName || post.author.username || "Anonymous"}
+                      </span>
+                    </div>
+                  )}
+                </article>
+              </Link>
             );
           })}
         </div>
@@ -310,30 +318,7 @@ export default async function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="w-full py-12 bg-surface border-t border-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-5 md:px-16 flex flex-col md:flex-row justify-between items-center gap-6">
-          <div className="font-headline text-headline-sm text-primary mb-4 md:mb-0">
-            UnZip
-          </div>
-          <div className="flex gap-6 mb-4 md:mb-0">
-            <a className="font-body text-body-md text-secondary hover:text-primary transition-colors" href="#">
-              Privacy
-            </a>
-            <a className="font-body text-body-md text-secondary hover:text-primary transition-colors" href="#">
-              Terms
-            </a>
-            <a className="font-body text-body-md text-secondary hover:text-primary transition-colors" href="#">
-              Archive
-            </a>
-            <a className="font-body text-body-md text-secondary hover:text-primary transition-colors" href="#">
-              RSS
-            </a>
-          </div>
-          <div className="font-body text-body-md text-secondary text-sm">
-            © 2026 UnZip. Designed for the focused mind.
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
