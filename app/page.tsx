@@ -190,61 +190,71 @@ export default async function Home() {
             const category = post.category || "Writing";
 
             return (
-              <Link
+              <div
                 key={post.id || idx}
-                href={`/posts/${post.slug || post.id}`}
-                className="group block cursor-pointer"
+                className="group block"
               >
-                <article>
-                  <div className="aspect-[4/3] w-full mb-6 overflow-hidden  bg-surface-container relative">
-                    <img
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-                      src={getCleanCoverImage(post.coverImage)}
-                      alt={post.title}
-                    />
-                    <SaveButton
-                      postId={post.id}
-                      initialSaved={savedPostIds.has(post.id)}
-                      isSignedIn={!!userId}
-                    />
+                <article className="h-full flex flex-col justify-between">
+                  <div>
+                    <div className="aspect-[4/3] w-full mb-6 overflow-hidden bg-surface-container relative">
+                      <Link href={`/posts/${post.slug || post.id}`} className="absolute inset-0">
+                        <img
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                          src={getCleanCoverImage(post.coverImage)}
+                          alt={post.title}
+                        />
+                      </Link>
+                      <SaveButton
+                        postId={post.id}
+                        initialSaved={savedPostIds.has(post.id)}
+                        isSignedIn={!!userId}
+                      />
+                    </div>
+                    <Link href={`/posts/${post.slug || post.id}`}>
+                      <div>
+                        <div className="flex items-center gap-3 mb-3">
+                          <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
+                            {category}
+                          </span>
+                          <span className="font-label text-caption text-secondary">{dateStr}</span>
+                          {post.readTimeMinutes && (
+                            <span className="font-label text-caption text-secondary/60 ml-auto">
+                              {post.readTimeMinutes} min read
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
+                          {post.title}
+                        </h3>
+                        <p className="font-body text-body-md text-secondary line-clamp-3">
+                          {post.excerpt}
+                        </p>
+                      </div>
+                    </Link>
                   </div>
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
-                      {category}
-                    </span>
-                    <span className="font-label text-caption text-secondary">{dateStr}</span>
-                    {post.readTimeMinutes && (
-                      <span className="font-label text-caption text-secondary/60 ml-auto">
-                        {post.readTimeMinutes} min read
-                      </span>
-                    )}
-                  </div>
-                  <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
-                    {post.title}
-                  </h3>
-                  <p className="font-body text-body-md text-secondary line-clamp-3">
-                    {post.excerpt}
-                  </p>
                   {post.author && (
-                    <div className="mt-4 flex items-center gap-2">
+                    <Link
+                      href={`/profile/${post.author.username || "elena_rostova"}`}
+                      className="mt-4 flex items-center gap-2 hover:opacity-80 transition-opacity w-fit"
+                    >
                       {post.author.imageUrl ? (
                         <img
-                          className="w-6 h-6 rounded-full"
+                          className="w-6 h-6 rounded-full object-cover shrink-0"
                           src={post.author.imageUrl}
                           alt={post.author.username || ""}
                         />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold">
+                        <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
                           {(post.author.firstName || "U")[0]}
                         </div>
                       )}
                       <span className="font-label text-caption text-secondary">
                         By {post.author.firstName || post.author.username || "Anonymous"}
                       </span>
-                    </div>
+                    </Link>
                   )}
                 </article>
-              </Link>
+              </div>
             );
           })}
         </div>

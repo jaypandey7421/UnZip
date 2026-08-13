@@ -467,25 +467,30 @@ export default async function PostPage({ params }: PageProps) {
               {post.title}
             </h1>
             <div className="flex items-center gap-4 border-t border-b border-outline-variant/30 py-4">
-              {post.author?.imageUrl ? (
-                <img
-                  className="w-12 h-12 rounded-full object-cover"
-                  src={post.author.imageUrl}
-                  alt={cleanAuthorName}
-                />
-              ) : (
-                <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold">
-                  {cleanAuthorName[0]}
+              <Link
+                href={`/profile/${post.author?.username || "elena_rostova"}`}
+                className="flex items-center gap-4 hover:opacity-85 transition-opacity"
+              >
+                {post.author?.imageUrl ? (
+                  <img
+                    className="w-12 h-12 rounded-full object-cover shrink-0"
+                    src={post.author.imageUrl}
+                    alt={cleanAuthorName}
+                  />
+                ) : (
+                  <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
+                    {cleanAuthorName[0]}
+                  </div>
+                )}
+                <div>
+                  <div className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] text-primary">
+                    {cleanAuthorName}
+                  </div>
+                  <div className="font-label text-[13px] leading-[1.4] text-[#626262]">
+                    {cleanAuthorBio}
+                  </div>
                 </div>
-              )}
-              <div>
-                <div className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] text-primary">
-                  {cleanAuthorName}
-                </div>
-                <div className="font-label text-[13px] leading-[1.4] text-[#626262]">
-                  {cleanAuthorBio}
-                </div>
-              </div>
+              </Link>
               <button className="ml-auto bg-primary text-on-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer">
                 Follow
               </button>
@@ -543,7 +548,10 @@ export default async function PostPage({ params }: PageProps) {
           {/* Author Bio Card box */}
           <div className="flex flex-col gap-8 mb-32 py-8 border-t border-b border-outline-variant/30 font-body">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
+              <Link
+                href={`/profile/${post.author?.username || "elena_rostova"}`}
+                className="flex items-center gap-4 hover:opacity-85 transition-opacity"
+              >
                 {post.author?.imageUrl ? (
                   <img
                     src={post.author.imageUrl}
@@ -565,7 +573,7 @@ export default async function PostPage({ params }: PageProps) {
                     119K followers <span className="mx-1">·</span> 416 following
                   </div>
                 </div>
-              </div>
+              </Link>
               <button className="border border-primary text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:bg-primary hover:text-on-primary transition-all duration-200 rounded-none cursor-pointer">
                 Follow
               </button>
@@ -765,49 +773,54 @@ export default async function PostPage({ params }: PageProps) {
                       className="absolute top-3 right-3 z-20 p-2 rounded-sm bg-surface/80 backdrop-blur-sm text-[#626262] hover:text-primary transition-colors duration-200 group/bookmark hover:scale-105 cursor-pointer"
                     />
                   </div>
-                  <Link href={`/posts/${rPost.slug || rPost.id}`}>
-                    <div>
-                      <div className="flex items-center gap-3 mb-3">
-                        <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
-                          {category}
-                        </span>
-                        <span className="font-label text-caption text-secondary">
-                          {rDateStr}
-                        </span>
-                        {rPost.readTimeMinutes && (
-                          <span className="font-label text-caption text-secondary ml-auto">
-                            • {rPost.readTimeMinutes} min read
+                  <div>
+                    <Link href={`/posts/${rPost.slug || rPost.id}`}>
+                      <div>
+                        <div className="flex items-center gap-3 mb-3">
+                          <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
+                            {category}
                           </span>
-                        )}
-                      </div>
-                      <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
-                        {rPost.title}
-                      </h3>
-                      <p className="font-body text-body-md text-secondary line-clamp-3">
-                        {rPost.excerpt}
-                      </p>
-                      {rPost.author && (
-                        <div className="flex items-center gap-2 mt-4 pt-2 border-t border-outline-variant/30">
-                          {rPost.author.imageUrl ? (
-                            <img
-                              src={rPost.author.imageUrl}
-                              alt={rPost.author.username || ""}
-                              className="w-6 h-6 rounded-full object-cover shrink-0"
-                            />
-                          ) : (
-                            <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold">
-                              {(rPost.author.firstName || "U")[0]}
-                            </div>
+                          <span className="font-label text-caption text-secondary">
+                            {rDateStr}
+                          </span>
+                          {rPost.readTimeMinutes && (
+                            <span className="font-label text-caption text-secondary ml-auto">
+                              • {rPost.readTimeMinutes} min read
+                            </span>
                           )}
-                          <span className="font-label text-xs text-[#626262]">
-                            {rPost.author.firstName ||
-                              rPost.author.username ||
-                              "Elena Rostova"}
-                          </span>
                         </div>
-                      )}
-                    </div>
-                  </Link>
+                        <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
+                          {rPost.title}
+                        </h3>
+                        <p className="font-body text-body-md text-secondary line-clamp-3">
+                          {rPost.excerpt}
+                        </p>
+                      </div>
+                    </Link>
+                    {rPost.author && (
+                      <Link
+                        href={`/profile/${rPost.author.username || "elena_rostova"}`}
+                        className="flex items-center gap-2 mt-4 pt-2 border-t border-outline-variant/30 hover:opacity-80 transition-opacity w-fit"
+                      >
+                        {rPost.author.imageUrl ? (
+                          <img
+                            src={rPost.author.imageUrl}
+                            alt={rPost.author.username || ""}
+                            className="w-6 h-6 rounded-full object-cover shrink-0"
+                          />
+                        ) : (
+                          <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
+                            {(rPost.author.firstName || "U")[0]}
+                          </div>
+                        )}
+                        <span className="font-label text-xs text-[#626262]">
+                          {rPost.author.firstName ||
+                            rPost.author.username ||
+                            "Elena Rostova"}
+                        </span>
+                      </Link>
+                    )}
+                  </div>
                 </article>
               );
             })}
