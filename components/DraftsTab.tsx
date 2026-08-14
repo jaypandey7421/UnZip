@@ -1,6 +1,7 @@
 "use client";
 
 import { deletePost } from "../app/actions/deletePost";
+import Link from "next/link";
 
 export interface Post {
   id: string;
@@ -64,15 +65,15 @@ export default function DraftsTab({ draftPosts }: DraftsTabProps) {
                     {post.title}
                   </h3>
                   <div className="flex gap-4">
-                    <button
-                      onClick={() => alert("Editor integration coming soon!")}
+                    <Link
+                      href={`/new-story?draftId=${post.id}`}
                       className="text-secondary hover:text-primary transition-colors cursor-pointer"
                       title="Edit Draft"
                     >
                       <span className="material-symbols-outlined text-[20px]">
                         edit
                       </span>
-                    </button>
+                    </Link>
                     <button
                       onClick={() => handleDelete(post.id)}
                       className="text-secondary hover:text-error transition-colors cursor-pointer"

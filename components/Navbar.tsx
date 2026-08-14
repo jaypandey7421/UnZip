@@ -1,34 +1,35 @@
 import { SignInButton, SignUpButton, Show, UserButton } from "@clerk/nextjs";
+import Link from "next/link";
 
 export default function Navbar() {
   return (
     <nav className="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/30">
       <div className="flex justify-between items-center h-16 px-5 md:px-16 max-w-[1280px] mx-auto w-full">
-        <a
+        <Link
           className="font-headline text-headline-sm font-bold tracking-tighter text-primary"
-          href="#"
+          href="/"
         >
           UnZip
-        </a>
+        </Link>
         <div className="hidden md:flex gap-8 items-center">
-          <a
+          <Link
             className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
-            href="#articles"
+            href="/#articles"
           >
             Articles
-          </a>
-          <a
+          </Link>
+          <Link
             className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
-            href="/write"
+            href="/new-story"
           >
             Write
-          </a>
-          <a
+          </Link>
+          <Link
             className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
-            href="#manifesto"
+            href="/#manifesto"
           >
             Our Story
-          </a>
+          </Link>
         </div>
         <div className="flex items-center gap-4">
           <Show when="signed-out">
@@ -44,12 +45,12 @@ export default function Navbar() {
             </SignUpButton>
           </Show>
           <Show when="signed-in">
-            <a
-              href="/write"
+            <Link
+              href="/new-story"
               className="bg-primary text-on-primary font-label text-label-md px-6 py-3 rounded-DEFAULT hover:opacity-90 transition-opacity"
             >
               Start Writing
-            </a>
+            </Link>
             <UserButton />
           </Show>
         </div>
