@@ -508,7 +508,7 @@ export default async function PostPage({ params }: PageProps) {
 
           {/* Render article HTML directly */}
           <div
-            className="font-body text-[18px] leading-[1.8] space-y-8 text-[#444748] select-text"
+            className="prose-content font-body text-[18px] leading-[1.8] space-y-8 text-[#444748] select-text"
             dangerouslySetInnerHTML={{
               __html: post.contentHtml || `<p>${post.excerpt}</p>`,
             }}

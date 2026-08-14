@@ -68,7 +68,10 @@ export async function saveOrPublishStory(input: SaveStoryInput) {
     }
   }
 
-  const title = input.title.trim() || (input.status === "draft" ? "Untitled Draft" : "Untitled Post");
+  const title = input.title?.trim();
+  if (!title) {
+    throw new Error("A title is required to save or publish a story.");
+  }
   const readTimeMinutes = calculateReadTime(input.contentHtml || "");
 
   // 2. Generate unique slug

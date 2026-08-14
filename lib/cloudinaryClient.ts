@@ -11,6 +11,8 @@ export interface CloudinaryUploadResult {
   resource_type: string;
 }
 
+export const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+
 /**
  * Uploads an image or GIF file directly from the client to Cloudinary using signed authentication.
  */
@@ -19,6 +21,11 @@ export async function uploadToCloudinaryClient(
   folder: string = "unzip_stories",
   onProgress?: (progress: number) => void
 ): Promise<CloudinaryUploadResult> {
+  // Validate max file size (2MB)
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    throw new Error("File size exceeds 2MB limit. Please select an image under 2MB.");
+  }
+
   // 1. Get secure signature from server action
   const { signature, timestamp, apiKey, cloudName, folder: targetFolder } =
     await getCloudinaryUploadSignature(folder);

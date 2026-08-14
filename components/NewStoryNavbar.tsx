@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
-import { useState } from "react";
 
 interface NewStoryNavbarProps {
   isSaving: boolean;
@@ -19,8 +18,7 @@ export default function NewStoryNavbar({
   onSave,
   onPublish,
 }: NewStoryNavbarProps) {
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+
 
   return (
     <header className="w-full sticky top-0 z-50 bg-surface/95 backdrop-blur-md border-b border-outline-variant/60">
@@ -34,24 +32,11 @@ export default function NewStoryNavbar({
             UnZip
           </Link>
           <nav className="hidden md:flex gap-6 items-center">
-            <Link
-              href="/"
-              className="text-on-surface-variant hover:text-primary transition-colors font-label text-label-md tracking-wider"
-            >
-              Articles
-            </Link>
-            <Link
-              href="/profile?tab=reading-list"
-              className="text-on-surface-variant hover:text-primary transition-colors font-label text-label-md tracking-wider"
-            >
-              Reading List
-            </Link>
-            <Link
-              href="/profile?tab=drafts"
+            <span
               className="text-primary font-bold border-b-2 border-primary pb-0.5 font-label text-label-md tracking-wider"
             >
-              Drafts
-            </Link>
+              Draft
+            </span>
           </nav>
         </div>
 
@@ -63,58 +48,6 @@ export default function NewStoryNavbar({
               {saveStatusText}
             </span>
           )}
-
-          {/* Quick Icon Tools */}
-          <div className="relative flex items-center gap-2 text-on-surface-variant">
-            <button
-              onClick={() => setShowNotifications(!showNotifications)}
-              aria-label="notifications"
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container hover:text-primary transition-colors cursor-pointer"
-              title="Notifications"
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                notifications
-              </span>
-            </button>
-
-            {showNotifications && (
-              <div className="absolute right-8 top-10 w-72 bg-surface-container-lowest border border-outline-variant shadow-lg rounded-sm p-4 z-50 text-xs text-on-surface">
-                <div className="font-semibold text-primary mb-2 border-b border-outline-variant/40 pb-1">
-                  Notifications
-                </div>
-                <p className="text-secondary">No unread notifications at this time.</p>
-              </div>
-            )}
-
-            <button
-              onClick={() => setShowSettings(!showSettings)}
-              aria-label="settings"
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-container hover:text-primary transition-colors cursor-pointer"
-              title="Writing preferences"
-            >
-              <span className="material-symbols-outlined text-[20px]">
-                tune
-              </span>
-            </button>
-
-            {showSettings && (
-              <div className="absolute right-0 top-10 w-64 bg-surface-container-lowest border border-outline-variant shadow-lg rounded-sm p-4 z-50 text-xs text-on-surface">
-                <div className="font-semibold text-primary mb-2 border-b border-outline-variant/40 pb-1">
-                  Editor Settings
-                </div>
-                <div className="space-y-2 text-secondary">
-                  <div className="flex items-center justify-between">
-                    <span>Auto-save drafts</span>
-                    <span className="text-primary font-medium">Enabled</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span>Distraction-free mode</span>
-                    <span className="text-primary font-medium">Standard</span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
 
           {/* Save & Publish Buttons */}
           <div className="flex items-center gap-3">

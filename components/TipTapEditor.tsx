@@ -1,6 +1,6 @@
 "use client";
 
-import { useEditor, EditorContent, JSONContent } from "@tiptap/react";
+import { useEditor, EditorContent, JSONContent, Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
@@ -9,20 +9,61 @@ import TextAlign from "@tiptap/extension-text-align";
 import Placeholder from "@tiptap/extension-placeholder";
 import { TextStyle } from "@tiptap/extension-text-style";
 import { useState, useRef, useEffect } from "react";
-import { uploadToCloudinaryClient } from "../lib/cloudinaryClient";
+import { uploadToCloudinaryClient, MAX_FILE_SIZE_BYTES } from "../lib/cloudinaryClient";
+
+export function resolveInitialContent(
+  content?: JSONContent | string | null,
+  contentHtml?: string | null
+): JSONContent | string {
+  // 1. If content is already a valid TipTap JSON document object
+  if (content && typeof content === "object") {
+    if (content.type === "doc" && Array.isArray(content.content) && content.content.length > 0) {
+      return content;
+    }
+  }
+
+  // 2. If content is a string
+  if (typeof content === "string") {
+    const trimmed = content.trim();
+    if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && parsed.type === "doc" && Array.isArray(parsed.content)) {
+          return parsed;
+        }
+      } catch {
+        // Not valid JSON, continue
+      }
+    }
+    if (trimmed.length > 0 && trimmed !== "{}") {
+      return trimmed;
+    }
+  }
+
+  // 3. Fallback to cached contentHtml if JSON content was empty/null/{}
+  if (contentHtml && typeof contentHtml === "string" && contentHtml.trim().length > 0) {
+    return contentHtml.trim();
+  }
+
+  return "";
+}
 
 interface TipTapEditorProps {
   initialContent?: JSONContent | string | null;
+  contentHtml?: string | null;
   title: string;
   onTitleChange: (title: string) => void;
-  onContentChange: (json: JSONContent, html: string) => void;
+  onContentChange: (json: JSONContent, html: string, isUserEdit?: boolean) => void;
+  editorRef?: React.MutableRefObject<Editor | null>;
 }
 
 export default function TipTapEditor({
   initialContent,
+  contentHtml,
   title,
   onTitleChange,
   onContentChange,
+  editorRef,
 }: TipTapEditorProps) {
   const [isParagraphMenuOpen, setIsParagraphMenuOpen] = useState(false);
   const [isAlignMenuOpen, setIsAlignMenuOpen] = useState(false);
@@ -32,6 +73,9 @@ export default function TipTapEditor({
   const [linkUrl, setLinkUrl] = useState("");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const initialContentRef = useRef<JSONContent | string>(
+    resolveInitialContent(initialContent, contentHtml)
+  );
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -52,7 +96,7 @@ export default function TipTapEditor({
       }),
       Image.configure({
         inline: false,
-        allowBase64: false,
+        allowBase64: true,
         HTMLAttributes: {
           class: "w-full max-h-[600px] object-cover rounded-sm my-6 border border-outline-variant/30",
         },
@@ -65,33 +109,40 @@ export default function TipTapEditor({
         emptyEditorClass: "is-editor-empty before:text-outline before:content-[attr(data-placeholder)] before:float-left before:pointer-events-none before:h-0",
       }),
     ],
-    content: initialContent || "",
+    content: initialContentRef.current || "",
     editorProps: {
       attributes: {
         class:
           "w-full min-h-[450px] bg-transparent border-none text-[18px] font-body text-primary leading-[1.8] focus:outline-none focus:ring-0 pt-4",
       },
     },
+    onCreate: ({ editor }) => {
+      onContentChange(editor.getJSON(), editor.getHTML(), false);
+    },
     onUpdate: ({ editor }) => {
-      onContentChange(editor.getJSON(), editor.getHTML());
+      onContentChange(editor.getJSON(), editor.getHTML(), true);
     },
   });
 
-  // Keep content in sync if initialContent changes
+  // Attach editor instance to parent ref for synchronous access
   useEffect(() => {
-    if (editor && initialContent && !editor.isDestroyed) {
-      const currentJson = JSON.stringify(editor.getJSON());
-      const newJson = JSON.stringify(initialContent);
-      if (currentJson !== newJson) {
-        editor.commands.setContent(initialContent);
-      }
+    if (editorRef) {
+      editorRef.current = editor;
     }
-  }, [initialContent, editor]);
+  }, [editor, editorRef]);
 
   // Handle client-side Cloudinary inline image/GIF upload
   const handleImageFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !editor) return;
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      alert("Image size exceeds the 2MB limit. Please upload an image under 2MB.");
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      return;
+    }
 
     try {
       setIsUploadingImage(true);

@@ -2,11 +2,11 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { JSONContent } from "@tiptap/react";
+import { JSONContent, Editor } from "@tiptap/react";
 import NewStoryNavbar from "./NewStoryNavbar";
 import TipTapEditor from "./TipTapEditor";
 import NewStoryPreviewModal from "./NewStoryPreviewModal";
-import { uploadToCloudinaryClient } from "../lib/cloudinaryClient";
+import { uploadToCloudinaryClient, MAX_FILE_SIZE_BYTES } from "../lib/cloudinaryClient";
 import { deleteCloudinaryMedia } from "../lib/cloudinary";
 import { saveOrPublishStory } from "../app/actions/newStory";
 
@@ -51,11 +51,20 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
+  const editorRef = useRef<Editor | null>(null);
 
   // Client-side Cover Image Upload to Cloudinary
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      alert("Cover image size exceeds the 2MB limit. Please upload an image under 2MB.");
+      if (coverInputRef.current) {
+        coverInputRef.current.value = "";
+      }
+      return;
+    }
 
     try {
       setIsCoverUploading(true);
@@ -110,17 +119,26 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
 
   // Save as Draft
   const handleSaveDraft = async () => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) {
+      alert("Please enter a title for your story before saving as a draft.");
+      return;
+    }
+
     try {
       setIsSaving(true);
       setSaveStatusText("Saving draft...");
 
+      const currentJson = editorRef.current?.getJSON() || contentJson || {};
+      const currentHtml = editorRef.current?.getHTML() || contentHtml || "";
+
       const result = await saveOrPublishStory({
         postId,
-        title: title || "Untitled Draft",
+        title: trimmedTitle,
         excerpt,
         coverImage,
-        content: contentJson || {},
-        contentHtml,
+        content: currentJson,
+        contentHtml: currentHtml,
         tags,
         status: "draft",
       });
@@ -154,13 +172,16 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
       setIsPublishing(true);
       setSaveStatusText("Publishing story...");
 
+      const currentJson = editorRef.current?.getJSON() || contentJson || {};
+      const currentHtml = editorRef.current?.getHTML() || contentHtml || "";
+
       const result = await saveOrPublishStory({
         postId,
         title: title.trim(),
         excerpt,
         coverImage,
-        content: contentJson || {},
-        contentHtml,
+        content: currentJson,
+        contentHtml: currentHtml,
         tags,
         status: "published",
       });
@@ -194,13 +215,18 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
         {/* Left/Center Canvas: TipTap Rich Editor */}
         <div className="flex-grow flex flex-col items-center pt-8 md:pt-12 pb-32 px-5 md:px-[64px] min-h-screen">
           <TipTapEditor
+            key={initialPost?.id || "new-story"}
+            editorRef={editorRef}
             initialContent={initialPost?.content}
+            contentHtml={initialPost?.contentHtml}
             title={title}
             onTitleChange={setTitle}
-            onContentChange={(json, html) => {
+            onContentChange={(json, html, isUserEdit) => {
               setContentJson(json);
               setContentHtml(html);
-              setSaveStatusText("Unsaved changes");
+              if (isUserEdit) {
+                setSaveStatusText("Unsaved changes");
+              }
             }}
           />
         </div>
@@ -268,7 +294,7 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
                       Upload Cover Image
                     </span>
                     <span className="text-[11px] text-secondary mt-1 font-label">
-                      Supports JPG, PNG, WEBP & GIF
+                      Supports JPG, PNG, WEBP & GIF (Max 2MB)
                     </span>
                   </>
                 )}
