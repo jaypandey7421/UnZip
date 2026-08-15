@@ -4,9 +4,10 @@ import CommentForm from "../../../components/CommentForm";
 import SaveButton from "../../../components/SaveButton";
 import LikeButton from "../../../components/LikeButton";
 import FollowButton from "../../../components/FollowButton";
+import CommentLikeButton from "../../../components/CommentLikeButton";
 import { db } from "../../../db/index";
-import { posts, users, comments, readingList, follows, postLikes } from "../../../db/schema";
-import { eq, desc, and, ne, count } from "drizzle-orm";
+import { posts, users, comments, readingList, follows, postLikes, commentLikes } from "../../../db/schema";
+import { eq, desc, and, ne, count, inArray } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import Footer from "@/components/Footer";
@@ -349,14 +350,40 @@ export default async function PostPage({ params }: PageProps) {
         .where(eq(comments.postId, post.id))
         .orderBy(desc(comments.createdAt));
 
+      // Query which comments/replies the user has liked
+      let likedCommentIds = new Set<string>();
+      if (userId && dbComments.length > 0) {
+        try {
+          const userCommentLikes = await db
+            .select({ commentId: commentLikes.commentId })
+            .from(commentLikes)
+            .where(
+              and(
+                eq(commentLikes.userId, userId),
+                inArray(
+                  commentLikes.commentId,
+                  dbComments.map((c) => c.id)
+                )
+              )
+            );
+          likedCommentIds = new Set(
+            userCommentLikes.map((cl) => cl.commentId)
+          );
+        } catch (e) {
+          console.error("Failed to query user comment likes:", e);
+        }
+      }
+
       // Separate parent comments and replies (one nested tier)
       const parents = dbComments.filter((c) => !c.parentId);
       postComments = parents.map((parent) => ({
         ...parent,
+        isLiked: likedCommentIds.has(parent.id),
         replies: dbComments
           .filter((c) => c.parentId === parent.id)
           .map((reply) => ({
             ...reply,
+            isLiked: likedCommentIds.has(reply.id),
             isAuthor: reply.author?.username === post.author?.username,
           })),
       }));
@@ -717,15 +744,12 @@ export default async function PostPage({ params }: PageProps) {
                         {comment.content}
                       </p>
                       <div className="flex items-center gap-4 text-[#626262]">
-                        <button className="flex items-center gap-[4px] hover:text-primary text-xs font-label cursor-pointer">
-                          <span
-                            className="material-symbols-outlined"
-                            style={{ fontSize: "16px" }}
-                          >
-                            favorite
-                          </span>{" "}
-                          {comment.likeCount || 0}
-                        </button>
+                        <CommentLikeButton
+                          commentId={comment.id}
+                          initialLiked={comment.isLiked || false}
+                          initialLikeCount={comment.likeCount || 0}
+                          isSignedIn={!!userId}
+                        />
                         <button className="hover:text-primary font-label text-xs cursor-pointer">
                           Reply
                         </button>
@@ -788,15 +812,12 @@ export default async function PostPage({ params }: PageProps) {
                                     {reply.content}
                                   </p>
                                   <div className="flex items-center gap-2 text-secondary">
-                                    <button className="flex items-center gap-1 hover:text-primary text-xs font-label cursor-pointer">
-                                      <span
-                                        className="material-symbols-outlined"
-                                        style={{ fontSize: "16px" }}
-                                      >
-                                        favorite
-                                      </span>{" "}
-                                      {reply.likeCount || 0}
-                                    </button>
+                                    <CommentLikeButton
+                                      commentId={reply.id}
+                                      initialLiked={reply.isLiked || false}
+                                      initialLikeCount={reply.likeCount || 0}
+                                      isSignedIn={!!userId}
+                                    />
                                   </div>
                                 </div>
                               </div>
