@@ -1,7 +1,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { db } from "../../db/index";
-import { posts, users, readingList } from "../../db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { posts, users, readingList, follows } from "../../db/schema";
+import { eq, desc, and, count } from "drizzle-orm";
 import ProfileClient from "../../components/ProfileClient";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -106,6 +106,26 @@ export default async function OwnProfilePage() {
     console.error("Failed to query profile posts:", error);
   }
 
+  // 3. Fetch follower and following counts
+  let followerCount = 0;
+  let followingCount = 0;
+  try {
+    const [followerRes] = await db
+      .select({ count: count() })
+      .from(follows)
+      .where(eq(follows.followingId, userId));
+
+    const [followingRes] = await db
+      .select({ count: count() })
+      .from(follows)
+      .where(eq(follows.followerId, userId));
+
+    followerCount = followerRes?.count || 0;
+    followingCount = followingRes?.count || 0;
+  } catch (error) {
+    console.error("Failed to query follow stats:", error);
+  }
+
   return (
     <div className="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary">
       {/* Extracted Navbar */}
@@ -118,6 +138,9 @@ export default async function OwnProfilePage() {
         publishedPosts={publishedPosts}
         draftPosts={draftPosts}
         readingListPosts={readingListPosts}
+        followerCount={followerCount}
+        followingCount={followingCount}
+        isSignedIn={true}
       />
 
       {/* Footer component */}

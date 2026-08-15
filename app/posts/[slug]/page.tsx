@@ -2,9 +2,10 @@ import Navbar from "../../../components/Navbar";
 import ReadingProgressBar from "../../../components/ReadingProgressBar";
 import CommentForm from "../../../components/CommentForm";
 import SaveButton from "../../../components/SaveButton";
+import FollowButton from "../../../components/FollowButton";
 import { db } from "../../../db/index";
-import { posts, users, comments, readingList } from "../../../db/schema";
-import { eq, desc, and, ne } from "drizzle-orm";
+import { posts, users, comments, readingList, follows } from "../../../db/schema";
+import { eq, desc, and, ne, count } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import Footer from "@/components/Footer";
@@ -219,6 +220,7 @@ export default async function PostPage({ params }: PageProps) {
     const result = await db
       .select({
         id: posts.id,
+        authorId: posts.authorId,
         title: posts.title,
         slug: posts.slug,
         excerpt: posts.excerpt,
@@ -231,6 +233,7 @@ export default async function PostPage({ params }: PageProps) {
         commentCount: posts.commentCount,
         publishedAt: posts.publishedAt,
         author: {
+          id: users.id,
           username: users.username,
           firstName: users.firstName,
           lastName: users.lastName,
@@ -255,6 +258,7 @@ export default async function PostPage({ params }: PageProps) {
         const resultById = await db
           .select({
             id: posts.id,
+            authorId: posts.authorId,
             title: posts.title,
             slug: posts.slug,
             excerpt: posts.excerpt,
@@ -267,6 +271,7 @@ export default async function PostPage({ params }: PageProps) {
             commentCount: posts.commentCount,
             publishedAt: posts.publishedAt,
             author: {
+              id: users.id,
               username: users.username,
               firstName: users.firstName,
               lastName: users.lastName,
@@ -414,6 +419,51 @@ export default async function PostPage({ params }: PageProps) {
     recommendedPosts = [...recommendedPosts, ...list].slice(0, 3);
   }
 
+  // Fetch author follow status and counts
+  const authorId =
+    post.author?.id ||
+    post.authorId ||
+    (isFallbackPost ? "fallback-elena" : post.author?.username || null);
+  const isOwnPost = Boolean(userId && authorId && userId === authorId);
+
+  let isFollowingAuthor = false;
+  let authorFollowerCount = isFallbackPost ? 119000 : 0;
+  let authorFollowingCount = isFallbackPost ? 416 : 0;
+
+  if (authorId && !authorId.startsWith("fallback")) {
+    try {
+      const [followerRes] = await db
+        .select({ count: count() })
+        .from(follows)
+        .where(eq(follows.followingId, authorId));
+
+      const [followingRes] = await db
+        .select({ count: count() })
+        .from(follows)
+        .where(eq(follows.followerId, authorId));
+
+      authorFollowerCount = followerRes?.count || 0;
+      authorFollowingCount = followingRes?.count || 0;
+
+      if (userId && !isOwnPost) {
+        const followRecord = await db
+          .select({ followerId: follows.followerId })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, userId),
+              eq(follows.followingId, authorId)
+            )
+          )
+          .limit(1);
+
+        isFollowingAuthor = followRecord.length > 0;
+      }
+    } catch (error) {
+      console.error("Failed to query author follow stats:", error);
+    }
+  }
+
   const formattedDate = post.publishedAt
     ? new Date(post.publishedAt).toLocaleDateString("en-US", {
       month: "long",
@@ -491,9 +541,15 @@ export default async function PostPage({ params }: PageProps) {
                   </div>
                 </div>
               </Link>
-              <button className="ml-auto bg-primary text-on-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer">
-                Follow
-              </button>
+              {!isOwnPost && authorId && (
+                <FollowButton
+                  targetUserId={authorId}
+                  initialIsFollowing={isFollowingAuthor}
+                  isSignedIn={!!userId}
+                  className="ml-auto bg-primary text-on-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer inline-flex items-center justify-center"
+                  followingClassName="ml-auto border border-outline-variant text-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:border-error hover:text-error transition-colors cursor-pointer inline-flex items-center justify-center bg-transparent"
+                />
+              )}
             </div>
           </header>
 
@@ -570,13 +626,22 @@ export default async function PostPage({ params }: PageProps) {
                     </h4>
                   </div>
                   <div className="font-label text-[13px] leading-[1.4] text-[#626262] mt-1">
-                    119K followers <span className="mx-1">·</span> 416 following
+                    {authorFollowerCount.toLocaleString()}{" "}
+                    {authorFollowerCount === 1 ? "follower" : "followers"}{" "}
+                    <span className="mx-1">·</span>{" "}
+                    {authorFollowingCount.toLocaleString()} following
                   </div>
                 </div>
               </Link>
-              <button className="border border-primary text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:bg-primary hover:text-on-primary transition-all duration-200 rounded-none cursor-pointer">
-                Follow
-              </button>
+              {!isOwnPost && authorId && (
+                <FollowButton
+                  targetUserId={authorId}
+                  initialIsFollowing={isFollowingAuthor}
+                  isSignedIn={!!userId}
+                  className="border border-primary text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:bg-primary hover:text-on-primary transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center"
+                  followingClassName="border border-outline-variant bg-surface-container text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:border-error hover:text-error transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center"
+                />
+              )}
             </div>
             <p className="text-[16px] leading-[1.6] text-[#444748] leading-relaxed">
               {cleanAuthorBio}. Exploring the bounds of visual quietness and

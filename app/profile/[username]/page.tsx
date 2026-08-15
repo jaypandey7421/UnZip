@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { db } from "../../../db/index";
-import { posts, users, readingList } from "../../../db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { posts, users, readingList, follows } from "../../../db/schema";
+import { eq, desc, and, count } from "drizzle-orm";
 import ProfileClient from "../../../components/ProfileClient";
 import Navbar from "../../../components/Navbar";
 import Footer from "../../../components/Footer";
@@ -163,6 +163,45 @@ export default async function PublicProfilePage({ params }: PageProps) {
     }
   }
 
+  // Fetch follow counts and check if current user is following targetUser
+  let isFollowing = false;
+  let followerCount = isMockElena ? 119000 : 0;
+  let followingCount = isMockElena ? 416 : 0;
+
+  if (!isMockElena && targetUser.id) {
+    try {
+      const [followerRes] = await db
+        .select({ count: count() })
+        .from(follows)
+        .where(eq(follows.followingId, targetUser.id));
+
+      const [followingRes] = await db
+        .select({ count: count() })
+        .from(follows)
+        .where(eq(follows.followerId, targetUser.id));
+
+      followerCount = followerRes?.count || 0;
+      followingCount = followingRes?.count || 0;
+
+      if (userId && !isOwner) {
+        const followRecord = await db
+          .select({ followerId: follows.followerId })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, userId),
+              eq(follows.followingId, targetUser.id)
+            )
+          )
+          .limit(1);
+
+        isFollowing = followRecord.length > 0;
+      }
+    } catch (error) {
+      console.error("Failed to query follow stats in public profile:", error);
+    }
+  }
+
   return (
     <div className="bg-surface text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary selection:text-on-primary">
       {/* Extracted Navbar */}
@@ -175,6 +214,10 @@ export default async function PublicProfilePage({ params }: PageProps) {
         publishedPosts={publishedPosts}
         draftPosts={draftPosts}
         readingListPosts={readingListPosts}
+        isFollowing={isFollowing}
+        followerCount={followerCount}
+        followingCount={followingCount}
+        isSignedIn={!!userId}
       />
 
       {/* Footer component */}

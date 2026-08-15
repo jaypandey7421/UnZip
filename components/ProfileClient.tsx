@@ -5,6 +5,7 @@ import ArticlesTab from "./ArticlesTab";
 import DraftsTab from "./DraftsTab";
 import ReadingListTab from "./ReadingListTab";
 import { updateProfile } from "../app/actions/profile";
+import FollowButton from "./FollowButton";
 
 interface Post {
   id: string;
@@ -38,6 +39,10 @@ interface ProfileClientProps {
   publishedPosts: Post[];
   draftPosts: Post[];
   readingListPosts: Post[];
+  isFollowing?: boolean;
+  followerCount?: number;
+  followingCount?: number;
+  isSignedIn?: boolean;
 }
 
 // Fallback bookmarked posts as shown in reference interactive profile
@@ -84,6 +89,10 @@ export default function ProfileClient({
   publishedPosts,
   draftPosts,
   readingListPosts,
+  isFollowing = false,
+  followerCount = 0,
+  followingCount = 0,
+  isSignedIn = false,
 }: ProfileClientProps) {
   const [activeTab, setActiveTab] = useState<
     "articles" | "drafts" | "readingList"
@@ -102,6 +111,7 @@ export default function ProfileClient({
   const [isEditingBio, setIsEditingBio] = useState(false);
   const [bioInput, setBioInput] = useState(user.bio || "");
   const [isSavingBio, setIsSavingBio] = useState(false);
+  const [followers, setFollowers] = useState(followerCount);
 
   const startEditing = () => {
     setBioInput(user.bio || "");
@@ -173,10 +183,18 @@ export default function ProfileClient({
               <p className="font-body text-[18px] leading-[1.8] text-secondary max-w-md">
                 {user.bio || "Focusing on digital quietness and functional design."}
               </p>
+              <div className="font-label text-[13px] leading-[1.4] text-secondary flex items-center gap-1.5">
+                <span>
+                  {followers.toLocaleString()}{" "}
+                  {followers === 1 ? "follower" : "followers"}
+                </span>
+                <span>·</span>
+                <span>{followingCount.toLocaleString()} following</span>
+              </div>
               {isOwner && (
                 <button
                   onClick={startEditing}
-                  className="flex items-center  gap-1.5 text-secondary hover:text-primary transition-colors font-label text-[13px] uppercase tracking-wider cursor-pointer"
+                  className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors font-label text-[13px] uppercase tracking-wider cursor-pointer mt-1"
                 >
                   <span className="material-symbols-outlined text-[16px]">edit</span>
                   Edit Bio
@@ -186,9 +204,16 @@ export default function ProfileClient({
           )}
           {!isOwner && (
             <div className="mt-2">
-              <button className="bg-primary text-on-primary font-label text-xs px-5 py-2 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer">
-                Follow
-              </button>
+              <FollowButton
+                targetUserId={user.id}
+                initialIsFollowing={isFollowing}
+                isSignedIn={isSignedIn}
+                onToggle={(nowFollowing) => {
+                  setFollowers((prev) =>
+                    nowFollowing ? prev + 1 : Math.max(0, prev - 1)
+                  );
+                }}
+              />
             </div>
           )}
         </div>
