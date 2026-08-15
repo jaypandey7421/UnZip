@@ -2,9 +2,10 @@ import Navbar from "../../../components/Navbar";
 import ReadingProgressBar from "../../../components/ReadingProgressBar";
 import CommentForm from "../../../components/CommentForm";
 import SaveButton from "../../../components/SaveButton";
+import LikeButton from "../../../components/LikeButton";
 import FollowButton from "../../../components/FollowButton";
 import { db } from "../../../db/index";
-import { posts, users, comments, readingList, follows } from "../../../db/schema";
+import { posts, users, comments, readingList, follows, postLikes } from "../../../db/schema";
 import { eq, desc, and, ne, count } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
@@ -382,6 +383,26 @@ export default async function PostPage({ params }: PageProps) {
     }
   }
 
+  // Fetch post like state
+  let isLiked = false;
+  if (userId && !isFallbackPost) {
+    try {
+      const likedRecord = await db
+        .select({ userId: postLikes.userId })
+        .from(postLikes)
+        .where(
+          and(
+            eq(postLikes.userId, userId),
+            eq(postLikes.postId, post.id)
+          )
+        )
+        .limit(1);
+      isLiked = likedRecord.length > 0;
+    } catch (e) {
+      console.error("Failed to check like status:", e);
+    }
+  }
+
   // Fetch "Read Next" recommended articles (dynamic from DB excluding current post, or fallback mock posts)
   let recommendedPosts: any[] = [];
   try {
@@ -573,14 +594,12 @@ export default async function PostPage({ params }: PageProps) {
 
         {/* Interaction Bar */}
         <div className="mt-32 pt-8 border-t border-outline-variant/30 flex items-center justify-between">
-          <button className="flex items-center gap-2 text-[#626262] hover:text-primary transition-colors cursor-pointer group">
-            <span className="material-symbols-outlined text-[24px] group-hover:scale-105 transition-transform">
-              favorite
-            </span>
-            <span className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em]">
-              {post.likeCount || 1204}
-            </span>
-          </button>
+          <LikeButton
+            postId={post.id}
+            initialLiked={isLiked}
+            initialLikeCount={post.likeCount || 0}
+            isSignedIn={!!userId}
+          />
           <div className="flex gap-4">
             <button className="w-10 h-10 rounded-full border border-outline-variant/30 flex items-center justify-center text-[#626262] hover:border-primary hover:text-primary hover:scale-105 transition-all cursor-pointer">
               <span className="material-symbols-outlined text-sm">share</span>
