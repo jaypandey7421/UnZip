@@ -4,7 +4,7 @@ import CommentForm from "../../../components/CommentForm";
 import SaveButton from "../../../components/SaveButton";
 import LikeButton from "../../../components/LikeButton";
 import FollowButton from "../../../components/FollowButton";
-import CommentLikeButton from "../../../components/CommentLikeButton";
+import CommentItem from "../../../components/CommentItem";
 import { db } from "../../../db/index";
 import { posts, users, comments, readingList, follows, postLikes, commentLikes } from "../../../db/schema";
 import { eq, desc, and, ne, count, inArray } from "drizzle-orm";
@@ -701,134 +701,14 @@ export default async function PostPage({ params }: PageProps) {
           {/* Comment Feed list */}
           <div className="space-y-8 mt-10">
             {postComments.length > 0 ? (
-              postComments.map((comment, index) => {
-                const commentDate = comment.createdAt
-                  ? new Date(comment.createdAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "numeric",
-                  })
-                  : "2 hours ago";
-
-                const commenterName =
-                  comment.author?.firstName && comment.author?.lastName
-                    ? `${comment.author?.firstName} ${comment.author?.lastName}`
-                    : comment.author?.firstName ||
-                    comment.author?.username ||
-                    "Julian Vance";
-
-                return (
-                  <div key={comment.id || index} className="flex gap-4">
-                    {comment.author?.imageUrl ? (
-                      <img
-                        className="w-10 h-10 rounded-full object-cover shrink-0"
-                        src={comment.author?.imageUrl || ""}
-                        alt={commenterName}
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-xs font-bold shrink-0">
-                        {commenterName[0]}
-                      </div>
-                    )}
-                    <div className="flex-1">
-                      <div className="flex items-baseline gap-2 mb-1">
-                        <span className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] text-primary">
-                          {commenterName}
-                        </span>
-                        <span className="font-label text-[13px] leading-[1.4] text-secondary">
-                          {commentDate}
-                        </span>
-                      </div>
-                      <p className="font-body text-[16px] leading-[1.6] text-[#444748] mb-2">
-                        {comment.content}
-                      </p>
-                      <div className="flex items-center gap-4 text-[#626262]">
-                        <CommentLikeButton
-                          commentId={comment.id}
-                          initialLiked={comment.isLiked || false}
-                          initialLikeCount={comment.likeCount || 0}
-                          isSignedIn={!!userId}
-                        />
-                        <button className="hover:text-primary font-label text-xs cursor-pointer">
-                          Reply
-                        </button>
-                      </div>
-
-                      {/* Threaded Nested Replies */}
-                      {comment.replies && comment.replies.length > 0 && (
-                        <div className="space-y-6 mt-6 pl-4 border-l border-outline-variant/30">
-                          {comment.replies.map((reply: any, rIdx: number) => {
-                            const replyDate = reply.createdAt
-                              ? new Date(reply.createdAt).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                  hour: "numeric",
-                                  minute: "numeric",
-                                }
-                              )
-                              : "1 hour ago";
-
-                            const replierName =
-                              reply.author?.firstName && reply.author?.lastName
-                                ? `${reply.author?.firstName} ${reply.author?.lastName}`
-                                : reply.author?.firstName ||
-                                reply.author?.username ||
-                                "Elena Rostova";
-
-                            return (
-                              <div
-                                key={reply.id || rIdx}
-                                className="flex gap-3"
-                              >
-                                {reply.author?.imageUrl ? (
-                                  <img
-                                    className="w-8 h-8 rounded-full object-cover shrink-0 border border-outline-variant/30"
-                                    src={reply.author?.imageUrl || ""}
-                                    alt={replierName}
-                                  />
-                                ) : (
-                                  <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
-                                    {replierName[0]}
-                                  </div>
-                                )}
-                                <div>
-                                  <div className="flex items-baseline gap-2 mb-1">
-                                    <span className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] text-primary">
-                                      {replierName}
-                                    </span>
-                                    {reply.isAuthor && (
-                                      <span className="bg-surface-container-highest text-primary text-[9px] uppercase px-1 rounded-sm tracking-wider font-semibold">
-                                        Author
-                                      </span>
-                                    )}
-                                    <span className="font-label text-[13px] leading-[1.4] text-secondary">
-                                      {replyDate}
-                                    </span>
-                                  </div>
-                                  <p className="font-body text-[16px] leading-[1.6] text-[#444748] mb-2">
-                                    {reply.content}
-                                  </p>
-                                  <div className="flex items-center gap-2 text-secondary">
-                                    <CommentLikeButton
-                                      commentId={reply.id}
-                                      initialLiked={reply.isLiked || false}
-                                      initialLikeCount={reply.likeCount || 0}
-                                      isSignedIn={!!userId}
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
+              postComments.map((comment, index) => (
+                <CommentItem
+                  key={comment.id || index}
+                  comment={comment}
+                  postId={post.id}
+                  isSignedIn={!!userId}
+                />
+              ))
             ) : (
               <p className="text-secondary font-body text-body-md italic">
                 No responses yet. Be the first to share your thoughts!

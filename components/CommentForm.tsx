@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
+import { useRouter } from "next/navigation";
 import { addComment } from "../app/actions/comments";
 
 interface CommentFormProps {
@@ -13,6 +14,7 @@ export default function CommentForm({ postId, isSignedIn }: CommentFormProps) {
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(false);
   const clerk = useClerk();
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,6 +29,7 @@ export default function CommentForm({ postId, isSignedIn }: CommentFormProps) {
     try {
       await addComment(postId, content);
       setContent("");
+      router.refresh();
     } catch (error) {
       console.error("Failed to post comment:", error);
     } finally {

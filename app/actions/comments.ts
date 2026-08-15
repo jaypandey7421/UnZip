@@ -65,17 +65,53 @@ export async function addComment(postId: string, content: string, parentId?: str
   try {
     await ensureUserExists(userId);
 
-    await db.insert(comments).values({
-      postId,
-      authorId: userId,
-      content,
-      parentId: parentId || null,
-    });
+    const [inserted] = await db
+      .insert(comments)
+      .values({
+        postId,
+        authorId: userId,
+        content: content.trim(),
+        parentId: parentId || null,
+      })
+      .returning();
+
+    // Increment reply count on parent comment if this is a reply
+    if (parentId) {
+      const isParentUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          parentId
+        );
+      if (isParentUuid) {
+        await db
+          .update(comments)
+          .set({
+            replyCount: sql`${comments.replyCount} + 1`,
+          })
+          .where(eq(comments.id, parentId));
+      }
+    }
+
+    // Increment comment count on the post
+    await db
+      .update(posts)
+      .set({
+        commentCount: sql`${posts.commentCount} + 1`,
+      })
+      .where(eq(posts.id, postId));
 
     // Revalidate paths to update cache
+    const postRecord = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(eq(posts.id, postId))
+      .limit(1);
+
+    if (postRecord[0]?.slug) {
+      revalidatePath(`/posts/${postRecord[0].slug}`);
+    }
     revalidatePath(`/posts/${postId}`);
     revalidatePath("/");
-    return { success: true };
+    return { success: true, comment: inserted };
   } catch (error) {
     console.error("Failed to add comment in database:", error);
     throw new Error("Failed to add comment");
