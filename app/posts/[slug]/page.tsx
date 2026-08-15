@@ -334,11 +334,15 @@ export default async function PostPage({ params }: PageProps) {
       const dbComments = await db
         .select({
           id: comments.id,
+          authorId: comments.authorId,
           content: comments.content,
           createdAt: comments.createdAt,
+          isEdited: comments.isEdited,
+          deletedAt: comments.deletedAt,
           likeCount: comments.likeCount,
           parentId: comments.parentId,
           author: {
+            id: users.id,
             username: users.username,
             firstName: users.firstName,
             lastName: users.lastName,
@@ -707,6 +711,7 @@ export default async function PostPage({ params }: PageProps) {
                   comment={comment}
                   postId={post.id}
                   isSignedIn={!!userId}
+                  currentUserId={userId}
                 />
               ))
             ) : (

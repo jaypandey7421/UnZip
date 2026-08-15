@@ -242,3 +242,190 @@ export async function toggleLikeComment(commentId: string) {
     throw new Error("Failed to update comment like");
   }
 }
+
+/**
+ * Edits an existing comment or reply
+ */
+export async function editComment(commentId: string, newContent: string) {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Unauthorized: You must be logged in to edit a comment.");
+  }
+
+  if (!newContent || newContent.trim().length === 0) {
+    throw new Error("Comment content cannot be empty.");
+  }
+
+  const isValidUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      commentId
+    );
+  if (!isValidUuid) {
+    return { success: true };
+  }
+
+  try {
+    // 1. Fetch comment
+    const commentRecord = await db
+      .select({
+        id: comments.id,
+        authorId: comments.authorId,
+        postId: comments.postId,
+        deletedAt: comments.deletedAt,
+      })
+      .from(comments)
+      .where(eq(comments.id, commentId))
+      .limit(1);
+
+    if (commentRecord.length === 0) {
+      throw new Error("Comment not found.");
+    }
+
+    const comment = commentRecord[0];
+
+    // 2. Authorization check
+    if (comment.authorId !== userId) {
+      throw new Error("Forbidden: You can only edit your own comments.");
+    }
+
+    if (comment.deletedAt) {
+      throw new Error("Cannot edit a deleted comment.");
+    }
+
+    // 3. Update comment content
+    await db
+      .update(comments)
+      .set({
+        content: newContent.trim(),
+        isEdited: true,
+        updatedAt: new Date(),
+      })
+      .where(eq(comments.id, commentId));
+
+    // 4. Revalidate paths
+    const postRecord = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(eq(posts.id, comment.postId))
+      .limit(1);
+
+    if (postRecord[0]?.slug) {
+      revalidatePath(`/posts/${postRecord[0].slug}`);
+    }
+    revalidatePath(`/posts/${comment.postId}`);
+    revalidatePath("/");
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to edit comment in database:", error);
+    throw new Error("Failed to edit comment");
+  }
+}
+
+/**
+ * Deletes a comment or reply
+ */
+export async function deleteComment(commentId: string) {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Unauthorized: You must be logged in to delete a comment.");
+  }
+
+  const isValidUuid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      commentId
+    );
+  if (!isValidUuid) {
+    return { success: true };
+  }
+
+  try {
+    // 1. Fetch comment
+    const commentRecord = await db
+      .select({
+        id: comments.id,
+        authorId: comments.authorId,
+        postId: comments.postId,
+        parentId: comments.parentId,
+        deletedAt: comments.deletedAt,
+      })
+      .from(comments)
+      .where(eq(comments.id, commentId))
+      .limit(1);
+
+    if (commentRecord.length === 0) {
+      throw new Error("Comment not found.");
+    }
+
+    const comment = commentRecord[0];
+
+    // 2. Authorization check
+    if (comment.authorId !== userId) {
+      throw new Error("Forbidden: You can only delete your own comments.");
+    }
+
+    if (comment.deletedAt) {
+      return { success: true };
+    }
+
+    // 3. Check if comment has any active child replies
+    const childReplies = await db
+      .select({ id: comments.id })
+      .from(comments)
+      .where(eq(comments.parentId, commentId))
+      .limit(1);
+
+    const hasReplies = childReplies.length > 0;
+
+    if (hasReplies) {
+      // Soft delete: blank content / set deletedAt so nested replies remain intact
+      await db
+        .update(comments)
+        .set({
+          content: "[deleted]",
+          deletedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(comments.id, commentId));
+    } else {
+      // Hard delete
+      await db.delete(comments).where(eq(comments.id, commentId));
+    }
+
+    // Decrement posts commentCount
+    await db
+      .update(posts)
+      .set({
+        commentCount: sql`GREATEST(${posts.commentCount} - 1, 0)`,
+      })
+      .where(eq(posts.id, comment.postId));
+
+    // If it was a reply, decrement parent's replyCount
+    if (comment.parentId) {
+      await db
+        .update(comments)
+        .set({
+          replyCount: sql`GREATEST(${comments.replyCount} - 1, 0)`,
+        })
+        .where(eq(comments.id, comment.parentId));
+    }
+
+    // 4. Revalidate paths
+    const postRecord = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(eq(posts.id, comment.postId))
+      .limit(1);
+
+    if (postRecord[0]?.slug) {
+      revalidatePath(`/posts/${postRecord[0].slug}`);
+    }
+    revalidatePath(`/posts/${comment.postId}`);
+    revalidatePath("/");
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete comment in database:", error);
+    throw new Error("Failed to delete comment");
+  }
+}
