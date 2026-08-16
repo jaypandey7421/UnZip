@@ -750,7 +750,7 @@ export default async function PostPage({ params }: PageProps) {
                       className="absolute inset-0"
                     >
                       <img
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
                         src={getCleanCoverImage(rPost.coverImage)}
                         alt={rPost.title}
                       />

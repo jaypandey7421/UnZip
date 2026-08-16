@@ -1,5 +1,6 @@
-import { SignInButton, SignUpButton, Show, UserButton } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, Show } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 import { db } from "../db/index";
 import { posts, users, readingList } from "../db/schema";
 import { eq, desc } from "drizzle-orm";
@@ -11,25 +12,20 @@ import Footer from "@/components/Footer";
 export default async function Home() {
   const { userId } = await auth();
 
+  // If signed in, redirect directly to the dedicated Feed page
+  if (userId) {
+    redirect("/feed");
+  }
+
   // Query user's reading list to find which posts are saved
   let savedPostIds = new Set<string>();
-  if (userId) {
-    try {
-      const saved = await db
-        .select({ postId: readingList.postId })
-        .from(readingList)
-        .where(eq(readingList.userId, userId));
-      savedPostIds = new Set(saved.map((s) => s.postId));
-    } catch (e) {
-      console.error("Failed to query reading list:", e);
-    }
-  }
 
   let featuredPosts: any[] = [];
   try {
     featuredPosts = await db
       .select({
         id: posts.id,
+        slug: posts.slug,
         title: posts.title,
         excerpt: posts.excerpt,
         coverImage: posts.coverImage,
@@ -51,10 +47,11 @@ export default async function Home() {
     console.error("Failed to query posts from database:", error);
   }
 
-  // Beautiful curated fallback posts from the design system reference
+  // Curated fallback posts from design system reference
   const fallbackPosts = [
     {
       id: "fallback-1",
+      slug: "the-architecture-of-silence",
       title: "The Architecture of Silence",
       excerpt:
         "Why negative space is not empty space, but the fundamental structure that gives meaning to the forms it surrounds. Exploring the psychology of visual quietness in digital interfaces.",
@@ -67,10 +64,12 @@ export default async function Home() {
         username: "brutalist_mind",
         firstName: "Dieter",
         lastName: "Rams",
+        imageUrl: null,
       },
     },
     {
       id: "fallback-2",
+      slug: "typographic-determinism",
       title: "Typographic Determinism",
       excerpt:
         "How the shape of the letters we read subtly alters the meaning of the words they form. An essay on the subconscious impact of functional typography in long-form reading.",
@@ -83,10 +82,12 @@ export default async function Home() {
         username: "typesetter",
         firstName: "Gutenberg",
         lastName: "John",
+        imageUrl: null,
       },
     },
     {
       id: "fallback-3",
+      slug: "the-attention-economy-deficit",
       title: "The Attention Economy Deficit",
       excerpt:
         "Reclaiming cognitive bandwidth in an era of infinite scroll. Strategies for cultivating deep work habits by intentionally restricting access to high-dopamine digital environments.",
@@ -99,6 +100,7 @@ export default async function Home() {
         username: "calm_tech",
         firstName: "Mark",
         lastName: "Weiser",
+        imageUrl: null,
       },
     },
   ];
@@ -106,11 +108,7 @@ export default async function Home() {
   const displayPosts = featuredPosts.length > 0 ? featuredPosts : fallbackPosts;
 
   const getCleanCoverImage = (url: string | null) => {
-    if (!url) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
-    }
-    // If it's a proton drive preview link, it won't render directly in img src
-    if (url.includes("proton.me")) {
+    if (!url || url.includes("proton.me")) {
       return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
     }
     return url;
@@ -122,60 +120,64 @@ export default async function Home() {
       <Navbar />
 
       {/* Hero Section */}
-      <header className="pt-32 pb-24 md:pt-48 md:pb-32 px-5 md:px-16 max-w-layout mx-auto relative overflow-hidden">
-        <div className="max-w-content mx-auto text-center relative z-10">
-          <h1 className="font-display text-display-lg-mobile md:text-display-lg text-primary mb-6">
+      <header className="pt-32 pb-24 md:pt-48 md:pb-32 px-5 md:px-16 max-w-[1280px] mx-auto relative overflow-hidden">
+        <div className="max-w-[720px] mx-auto text-center relative z-10">
+          <h1 className="font-display text-[44px] md:text-[64px] font-bold text-primary leading-[1.1] tracking-[-0.02em] mb-6">
             Digital quiet for
             <br />
             deep thinkers.
           </h1>
-          <p className="font-body text-body-lg text-secondary mb-10 max-w-xl mx-auto">
+          <p className="font-body text-[18px] leading-[1.8] text-secondary mb-10 max-w-xl mx-auto">
             A sanctuary for prose. UnZip strips away the noise, leaving only the
-            essential relationship between you, your thoughts, and the reader. No
-            distractions, just pure focus.
+            essential relationship between you, your thoughts, and the reader.
+            No distractions, just pure focus.
           </p>
           <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
             <Show when="signed-out">
               <SignUpButton mode="modal">
-                <button className="w-full sm:w-auto bg-primary text-on-primary font-label text-label-md px-8 py-4 rounded-DEFAULT btn-primary uppercase tracking-wider cursor-pointer">
+                <button className="w-full sm:w-auto bg-primary text-on-primary font-label text-[14px] font-medium px-8 py-4 rounded hover:opacity-90 transition-opacity uppercase tracking-wider cursor-pointer">
                   Start Writing
                 </button>
               </SignUpButton>
             </Show>
             <Show when="signed-in">
-              <a
-                href="/write"
-                className="w-full sm:w-auto bg-primary text-on-primary font-label text-label-md px-8 py-4 rounded-DEFAULT btn-primary uppercase tracking-wider text-center"
+              <Link
+                href="/new-story"
+                className="w-full sm:w-auto bg-primary text-on-primary font-label text-[14px] font-medium px-8 py-4 rounded hover:opacity-90 transition-opacity uppercase tracking-wider text-center"
               >
                 Start Writing
-              </a>
+              </Link>
             </Show>
             <a
               href="#manifesto"
-              className="w-full sm:w-auto border border-primary text-primary font-label text-label-md px-8 py-4 rounded-DEFAULT btn-secondary uppercase tracking-wider text-center"
+              className="w-full sm:w-auto border border-primary text-primary font-label text-[14px] font-medium px-8 py-4 rounded hover:bg-surface-container transition-colors uppercase tracking-wider text-center"
             >
               Read Manifesto
             </a>
           </div>
         </div>
         {/* Abstract geometric decoration, subtle */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-outline-variant/20 rounded-full z-0 pointer-events-none opacity-50"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border border-outline-variant/20 rounded-full z-0 pointer-events-none opacity-40"></div>
       </header>
 
-      {/* Featured Essays */}
+      {/* Featured Essays / Works */}
       <section
         id="articles"
-        className="py-24 px-5 md:px-16 max-w-layout mx-auto border-t border-outline-variant/30 bg-surface-container-lowest"
+        className="py-20 px-5 md:px-16 max-w-[1280px] mx-auto border-t border-outline-variant/30 bg-surface-container-lowest"
       >
         <div className="flex justify-between items-end mb-12">
-          <h2 className="font-display text-headline-md text-primary">Featured Work</h2>
-          <a
-            className="font-label text-label-md text-primary flex items-center gap-2 hover:opacity-80 transition-opacity uppercase tracking-wider"
-            href="#"
+          <div>
+            <h2 className="font-display text-[28px] md:text-[32px] font-normal text-primary">
+              Featured Work
+            </h2>
+          </div>
+          <Link
+            className="font-label text-[13px] text-primary flex items-center gap-2 hover:opacity-80 transition-opacity uppercase tracking-wider"
+            href="/feed"
           >
-            Read more
+            Explore more
             <span className="material-symbols-outlined text-sm">arrow_forward</span>
-          </a>
+          </Link>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {displayPosts.map((post, idx) => {
@@ -187,19 +189,19 @@ export default async function Home() {
               })
               : "Oct 12, 2024";
 
-            const category = post.category || "Writing";
+            const category = post.category || "Design";
 
             return (
-              <div
-                key={post.id || idx}
-                className="group block"
-              >
+              <div key={post.id || idx} className="group block">
                 <article className="h-full flex flex-col justify-between">
                   <div>
-                    <div className="aspect-[4/3] w-full mb-6 overflow-hidden bg-surface-container relative">
-                      <Link href={`/posts/${post.slug || post.id}`} className="absolute inset-0">
+                    <div className="aspect-[4/3] w-full mb-6 overflow-hidden bg-surface-container relative ">
+                      <Link
+                        href={`/posts/${post.slug || post.id}`}
+                        className="absolute inset-0"
+                      >
                         <img
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
                           src={getCleanCoverImage(post.coverImage)}
                           alt={post.title}
                         />
@@ -213,20 +215,22 @@ export default async function Home() {
                     <Link href={`/posts/${post.slug || post.id}`}>
                       <div>
                         <div className="flex items-center gap-3 mb-3">
-                          <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
+                          <span className="font-label text-[11px] text-secondary uppercase tracking-wider bg-surface-variant px-2 py-0.5 rounded">
                             {category}
                           </span>
-                          <span className="font-label text-caption text-secondary">{dateStr}</span>
+                          <span className="font-label text-[12px] text-secondary">
+                            {dateStr}
+                          </span>
                           {post.readTimeMinutes && (
-                            <span className="font-label text-caption text-secondary/60 ml-auto">
+                            <span className="font-label text-[12px] text-secondary/60 ml-auto">
                               {post.readTimeMinutes} min read
                             </span>
                           )}
                         </div>
-                        <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
+                        <h3 className="font-headline text-[20px] font-bold text-primary mb-2 group-hover:text-secondary transition-colors leading-snug">
                           {post.title}
                         </h3>
-                        <p className="font-body text-body-md text-secondary line-clamp-3">
+                        <p className="font-body text-[15px] leading-[1.6] text-secondary line-clamp-3">
                           {post.excerpt}
                         </p>
                       </div>
@@ -244,11 +248,11 @@ export default async function Home() {
                           alt={post.author.username || ""}
                         />
                       ) : (
-                        <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
+                        <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0 text-primary">
                           {(post.author.firstName || "U")[0]}
                         </div>
                       )}
-                      <span className="font-label text-caption text-secondary">
+                      <span className="font-label text-[12px] text-secondary">
                         By {post.author.firstName || post.author.username || "Anonymous"}
                       </span>
                     </Link>
@@ -260,69 +264,65 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* The Philosophy */}
-      <section id="manifesto" className="py-32 px-5 bg-surface relative overflow-hidden">
-        {/* Minimalist decorative background line */}
+      {/* The Philosophy / Manifesto */}
+      <section
+        id="manifesto"
+        className="py-32 px-5 bg-surface relative overflow-hidden"
+      >
         <div className="absolute top-0 bottom-0 left-1/2 w-px bg-outline-variant/30 hidden md:block"></div>
-        <div className="max-w-content mx-auto relative z-10 bg-surface/80 backdrop-blur-sm py-8 md:px-8">
+        <div className="max-w-[720px] mx-auto relative z-10 bg-surface/80 backdrop-blur-sm py-8 md:px-8">
           <div className="text-center mb-12">
-            <span className="font-label text-label-md text-secondary uppercase tracking-widest mb-4 block">
+            <span className="font-label text-[12px] text-secondary uppercase tracking-widest mb-4 block font-semibold">
               The Philosophy
             </span>
-            <h2 className="font-display text-headline-md text-primary">
+            <h2 className="font-display text-[32px] md:text-[36px] font-normal text-primary">
               Reductive Minimalism
             </h2>
           </div>
-          <div className="prose prose-lg mx-auto font-body text-body-lg text-primary space-y-8">
+          <div className="prose prose-lg mx-auto font-body text-[18px] leading-[1.8] text-primary space-y-8">
             <p className="first-letter:text-5xl first-letter:font-display first-letter:font-bold first-letter:mr-2 first-letter:float-left">
-              We believe that reading and writing are acts of immense concentration that
-              deserve an environment devoid of friction. UnZip is built on the principle
-              of reductive minimalism—removing everything that is not absolutely necessary
-              to the transfer of ideas.
+              We believe that reading and writing are acts of concentration that
+              deserve an environment devoid of friction. UnZip is built on the
+              principle of reductive minimalism—removing everything that is not
+              absolutely necessary to the transfer of ideas.
             </p>
-            <p>
-              The visual language prioritizes high-impact typography and intentional negative
-              space to reduce cognitive load. We rely on a balanced typographic pairing:
-              a high-performance, technical sans-serif for impact, and a condensed functional
-              face for reading.
-            </p>
-            <blockquote className="border-l-2 border-primary pl-6 my-10 italic text-secondary">
-              "Perfection is achieved, not when there is nothing more to add, but when
-              there is nothing left to take away."
+            <blockquote className="border-l-2 border-primary pl-6 my-10 italic text-secondary font-serif text-[19px]">
+              &ldquo;Perfection is achieved, not when there is nothing more to
+              add, but when there is nothing left to take away.&rdquo;
             </blockquote>
             <p>
-              We reject heavy shadows and unnecessary ornamentation. Instead, we use hairline
-              strokes and aggressive typographic hierarchy to create structure. The result is
-              a calm, focused environment where the interface recedes to let the prose
-              breathe.
+              We reject heavy shadows and unnecessary ornamentation. Instead, we
+              use hairline strokes and aggressive typographic hierarchy to create
+              structure. The result is a calm, focused environment where the
+              interface recedes to let prose breathe.
             </p>
           </div>
         </div>
       </section>
 
       {/* Bottom CTA */}
-      <section className="py-24 px-5 bg-primary-container text-center">
-        <div className="max-w-content mx-auto">
-          <h2 className="font-display text-headline-md text-on-primary mb-6">
+      <section className="py-24 px-5 bg-primary text-on-primary text-center">
+        <div className="max-w-[720px] mx-auto">
+          <h2 className="font-display text-[32px] md:text-[36px] font-bold text-on-primary mb-6">
             Your best work starts here.
           </h2>
-          <p className="font-body text-body-lg text-on-primary-container mb-10 max-w-md mx-auto">
+          <p className="font-body text-[18px] text-on-primary/80 mb-10 max-w-md mx-auto">
             Join a community of writers and thinkers committed to clarity and focus.
           </p>
           <Show when="signed-out">
             <SignUpButton mode="modal">
-              <button className="bg-on-primary text-primary font-label text-label-md px-10 py-4 rounded-DEFAULT hover:bg-surface-variant transition-colors uppercase tracking-wider cursor-pointer">
+              <button className="bg-on-primary text-primary font-label text-[14px] font-semibold px-10 py-4 rounded hover:bg-surface-variant transition-colors uppercase tracking-wider cursor-pointer">
                 Join UnZip
               </button>
             </SignUpButton>
           </Show>
           <Show when="signed-in">
-            <a
-              href="/write"
-              className="bg-on-primary text-primary font-label text-label-md px-10 py-4 rounded-DEFAULT hover:bg-surface-variant transition-colors uppercase tracking-wider"
+            <Link
+              href="/new-story"
+              className="bg-on-primary text-primary font-label text-[14px] font-semibold px-10 py-4 rounded hover:bg-surface-variant transition-colors uppercase tracking-wider inline-block"
             >
               Start Writing
-            </a>
+            </Link>
           </Show>
         </div>
       </section>
