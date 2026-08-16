@@ -165,7 +165,7 @@ export default async function Home() {
         id="articles"
         className="py-20 px-5 md:px-16 max-w-[1280px] mx-auto border-t border-outline-variant/30 bg-surface-container-lowest"
       >
-        <div className="flex justify-between items-end mb-12">
+        <div className="flex justify-between items-end mb-12 border-b-2px">
           <div>
             <h2 className="font-display text-[28px] md:text-[32px] font-normal text-primary">
               Featured Work
@@ -173,7 +173,7 @@ export default async function Home() {
           </div>
           <Link
             className="font-label text-[13px] text-primary flex items-center gap-2 hover:opacity-80 transition-opacity uppercase tracking-wider"
-            href="/feed"
+            href="/search"
           >
             Explore more
             <span className="material-symbols-outlined text-sm">arrow_forward</span>
