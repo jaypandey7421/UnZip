@@ -38,10 +38,10 @@ export default function ArticlesTab({ publishedPosts }: ArticlesTabProps) {
           {publishedPosts.map((post) => {
             const formattedPubDate = post.updatedAt
               ? new Date(post.updatedAt).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })
               : "Oct 12, 2023";
 
             return (
@@ -62,12 +62,12 @@ export default function ArticlesTab({ publishedPosts }: ArticlesTabProps) {
                     <span>Published: {formattedPubDate}</span>
                   </div>
                 </div>
-                <div className="w-32 h-32 md:w-40 md:h-28 shrink-0 rounded-lg overflow-hidden border border-outline-variant/30 bg-surface-container relative">
+                <div className="w-32 h-32 md:w-40 md:h-28 shrink-0 overflow-hidden border border-outline-variant/30 bg-surface-container relative">
                   <Link href={`/posts/${post.slug || post.id}`} className="absolute inset-0">
                     <img
                       src={getCleanCoverImage(post.coverImage)}
                       alt={post.title}
-                      className="w-full h-full object-cover hover:scale-102 transition-transform duration-300"
+                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-102 transition-transform duration-400"
                     />
                   </Link>
                 </div>

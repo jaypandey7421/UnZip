@@ -14,9 +14,15 @@ export default function Navbar() {
         <div className="hidden md:flex gap-8 items-center">
           <Link
             className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
-            href="/#articles"
+            href="/search"
           >
-            Articles
+            Search
+          </Link>
+          <Link
+            className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
+            href="/feed"
+          >
+            Feed
           </Link>
           <Link
             className="font-label text-label-md tracking-wider text-secondary hover:text-primary transition-colors duration-200 cursor-pointer"
@@ -32,6 +38,13 @@ export default function Navbar() {
           </Link>
         </div>
         <div className="flex items-center gap-4">
+          <Link
+            href="/search"
+            aria-label="Search"
+            className="text-secondary hover:text-primary transition-colors flex items-center justify-center p-2 rounded-full hover:bg-surface-container-high"
+          >
+            <span className="material-symbols-outlined text-[22px]">search</span>
+          </Link>
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button className="hidden md:block font-label text-label-md text-secondary hover:text-primary transition-colors cursor-pointer">

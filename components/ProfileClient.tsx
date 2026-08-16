@@ -139,7 +139,7 @@ export default function ProfileClient({
           {user.imageUrl ? (
             <img
               alt={`Profile Photo of ${cleanFullName}`}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover grayscale hover:grayscale-0 transition-transform duration-400"
               src={user.imageUrl}
             />
           ) : (
