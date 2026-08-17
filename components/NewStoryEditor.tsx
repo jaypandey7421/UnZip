@@ -27,6 +27,41 @@ interface NewStoryEditorProps {
 
 const PRESET_TAGS = ["Architecture", "Silence", "Philosophy", "Design", "Culture", "Technology"];
 
+function isContentEmpty(
+  html?: string | null,
+  json?: JSONContent | null,
+  editor?: Editor | null
+): boolean {
+  if (editor) {
+    const text = editor.getText().trim();
+    const editorHtml = editor.getHTML();
+    const hasMedia = /<(img|iframe|video|audio)/i.test(editorHtml);
+    if (text.length > 0 || hasMedia) {
+      return false;
+    }
+  }
+  const cleanHtml = html || "";
+  const text = cleanHtml.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const hasMedia = /<(img|iframe|video|audio)/i.test(cleanHtml);
+  if (text.length > 0 || hasMedia) {
+    return false;
+  }
+  if (json && json.type === "doc" && Array.isArray(json.content) && json.content.length > 0) {
+    const hasNode = json.content.some((node: any) => {
+      if (node.type === "image") return true;
+      if (node.text && node.text.trim().length > 0) return true;
+      if (Array.isArray(node.content) && node.content.length > 0) {
+        return node.content.some(
+          (child: any) => child.type === "image" || (child.text && child.text.trim().length > 0)
+        );
+      }
+      return false;
+    });
+    if (hasNode) return false;
+  }
+  return true;
+}
+
 export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
   const router = useRouter();
 
@@ -37,7 +72,7 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
   const [coverImage, setCoverImage] = useState<string | null>(initialPost?.coverImage || null);
   const [coverStorageKey, setCoverStorageKey] = useState<string | null>(null);
   const [excerpt, setExcerpt] = useState<string>(initialPost?.excerpt || "");
-  const [tags, setTags] = useState<string[]>(initialPost?.tags || ["Architecture", "Silence"]);
+  const [tags, setTags] = useState<string[]>(initialPost?.tags || []);
   const [tagInput, setTagInput] = useState<string>("");
 
   const [isCoverUploading, setIsCoverUploading] = useState(false);
@@ -49,9 +84,22 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
     initialPost?.id ? "Draft loaded" : ""
   );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const editorRef = useRef<Editor | null>(null);
+
+  // Clear specific validation error on change
+  const clearError = (field: string) => {
+    setValidationErrors((prev) => {
+      const next = prev.filter((f) => f !== field);
+      if (next.length === 0) {
+        setErrorMessage(null);
+      }
+      return next;
+    });
+  };
 
   // Client-side Cover Image Upload to Cloudinary
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,6 +128,7 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
       setCoverImage(uploadedUrl);
       setCoverStorageKey(result.public_id);
       setSaveStatusText("Cover uploaded");
+      clearError("coverImage");
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Failed to upload cover image.";
       console.error("Cover upload error:", error);
@@ -109,6 +158,7 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
     const trimmed = newTag.trim().replace(/^#/, "");
     if (trimmed && !tags.includes(trimmed)) {
       setTags([...tags, trimmed]);
+      clearError("tags");
     }
     setTagInput("");
   };
@@ -163,8 +213,38 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
 
   // Publish Post
   const handlePublish = async () => {
-    if (!title.trim()) {
-      alert("Please enter a title for your story before publishing.");
+    const currentJson = editorRef.current?.getJSON() || contentJson || null;
+    const currentHtml = editorRef.current?.getHTML() || contentHtml || "";
+    const trimmedTitle = title.trim();
+    const trimmedExcerpt = excerpt.trim();
+    const validTags = tags.filter((t) => t.trim().length > 0);
+    const isContentBlank = isContentEmpty(currentHtml, currentJson, editorRef.current);
+    const isCoverBlank = !coverImage || !coverImage.trim();
+
+    // Check all 5 required fields
+    const missing: { field: string; label: string }[] = [];
+    if (!trimmedTitle) missing.push({ field: "title", label: "Title" });
+    if (isContentBlank) missing.push({ field: "content", label: "Content" });
+    if (isCoverBlank) missing.push({ field: "coverImage", label: "Cover image" });
+    if (!trimmedExcerpt) missing.push({ field: "excerpt", label: "Excerpt" });
+    if (validTags.length === 0) missing.push({ field: "tags", label: "Tag" });
+
+    if (missing.length > 0) {
+      let msg = "";
+      if (missing.length === 1) {
+        if (missing[0].field === "title") msg = "Please enter a title for your article before publishing.";
+        else if (missing[0].field === "content") msg = "Please add content to your article before publishing.";
+        else if (missing[0].field === "coverImage") msg = "Please upload a cover image for your article before publishing.";
+        else if (missing[0].field === "excerpt") msg = "Please provide an excerpt for your article before publishing.";
+        else if (missing[0].field === "tags") msg = "Please add at least one tag for your article before publishing.";
+      } else {
+        const missingLabels = missing.map((m) => m.label).join(", ");
+        msg = `The following fields are required to publish an article: ${missingLabels}. Please fill them in before publishing.`;
+      }
+      setErrorMessage(msg);
+      setValidationErrors(missing.map((m) => m.field));
+      setSaveStatusText("Publish failed: Missing required fields");
+      alert(msg);
       return;
     }
 
@@ -172,17 +252,14 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
       setIsPublishing(true);
       setSaveStatusText("Publishing story...");
 
-      const currentJson = editorRef.current?.getJSON() || contentJson || {};
-      const currentHtml = editorRef.current?.getHTML() || contentHtml || "";
-
       const result = await saveOrPublishStory({
         postId,
-        title: title.trim(),
-        excerpt,
+        title: trimmedTitle,
+        excerpt: trimmedExcerpt,
         coverImage,
         content: currentJson,
         contentHtml: currentHtml,
-        tags,
+        tags: validTags,
         status: "published",
       });
 
@@ -194,6 +271,7 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
       const message = error instanceof Error ? error.message : "Failed to publish story.";
       console.error("Publish error:", error);
       setSaveStatusText("Publish failed");
+      setErrorMessage(message);
       alert(message);
       setIsPublishing(false);
     }
@@ -214,18 +292,52 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
       <main className="flex-grow flex flex-col md:flex-row w-full max-w-[1280px] mx-auto">
         {/* Left/Center Canvas: TipTap Rich Editor */}
         <div className="flex-grow flex flex-col items-center pt-8 md:pt-12 pb-32 px-5 md:px-[64px] min-h-screen">
+          {/* Validation Alert Banner */}
+          {errorMessage && (
+            <div className="w-full max-w-[720px] mb-6 p-4 rounded-sm bg-error/10 border border-error/30 text-error flex items-start justify-between gap-3 animate-fade-in">
+              <div className="flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-[20px] text-error shrink-0 mt-0.5">
+                  error
+                </span>
+                <div className="flex flex-col gap-1">
+                  <span className="font-headline font-semibold text-sm">
+                    Cannot publish article
+                  </span>
+                  <p className="font-body text-xs leading-relaxed text-error/90 whitespace-pre-line">
+                    {errorMessage}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage(null);
+                  setValidationErrors([]);
+                }}
+                className="text-error/70 hover:text-error transition-colors p-1 cursor-pointer"
+                title="Dismiss"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+          )}
+
           <TipTapEditor
             key={initialPost?.id || "new-story"}
             editorRef={editorRef}
             initialContent={initialPost?.content}
             contentHtml={initialPost?.contentHtml}
             title={title}
-            onTitleChange={setTitle}
+            onTitleChange={(newTitle) => {
+              setTitle(newTitle);
+              clearError("title");
+            }}
             onContentChange={(json, html, isUserEdit) => {
               setContentJson(json);
               setContentHtml(html);
               if (isUserEdit) {
                 setSaveStatusText("Unsaved changes");
+                clearError("content");
               }
             }}
           />
@@ -239,9 +351,14 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
 
           {/* Cover Image Upload & Preview */}
           <div className="flex flex-col gap-3">
-            <label className="font-label text-label-md text-on-surface-variant uppercase tracking-widest text-[11px]">
-              Cover Image
-            </label>
+            <div className="flex justify-between items-center">
+              <label className="font-label text-label-md text-on-surface-variant uppercase tracking-widest text-[11px]">
+                Cover Image
+              </label>
+              {validationErrors.includes("coverImage") && (
+                <span className="text-[11px] font-label text-error font-medium">Required</span>
+              )}
+            </div>
 
             <input
               ref={coverInputRef}
@@ -278,7 +395,11 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
             ) : (
               <div
                 onClick={() => coverInputRef.current?.click()}
-                className="w-full aspect-[16/9] bg-surface-container border border-dashed border-outline-variant rounded-sm flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-high hover:border-outline transition-colors group p-4"
+                className={`w-full aspect-[16/9] bg-surface-container border ${
+                  validationErrors.includes("coverImage")
+                    ? "border-error bg-error/5"
+                    : "border-dashed border-outline-variant hover:border-outline"
+                } rounded-sm flex flex-col items-center justify-center cursor-pointer hover:bg-surface-container-high transition-colors group p-4`}
               >
                 {isCoverUploading ? (
                   <div className="flex flex-col items-center gap-2 text-primary font-label text-xs">
@@ -304,9 +425,14 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
 
           {/* Tags Manager */}
           <div className="flex flex-col gap-3">
-            <label className="font-label text-label-md text-on-surface-variant uppercase tracking-widest text-[11px]">
-              Tags
-            </label>
+            <div className="flex justify-between items-center">
+              <label className="font-label text-label-md text-on-surface-variant uppercase tracking-widest text-[11px]">
+                Tags
+              </label>
+              {validationErrors.includes("tags") && (
+                <span className="text-[11px] font-label text-error font-medium">Required</span>
+              )}
+            </div>
             <input
               type="text"
               value={tagInput}
@@ -318,7 +444,9 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
                 }
               }}
               placeholder="Add tags, separated by commas"
-              className="w-full bg-surface-container-lowest border-b border-outline-variant px-0 py-2 font-body text-[15px] text-primary focus:border-primary focus:outline-none placeholder-outline"
+              className={`w-full bg-surface-container-lowest border-b ${
+                validationErrors.includes("tags") ? "border-error" : "border-outline-variant"
+              } px-0 py-2 font-body text-[15px] text-primary focus:border-primary focus:outline-none placeholder-outline`}
             />
 
             {/* Active Tags */}
@@ -365,19 +493,29 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
               <label className="font-label text-label-md text-on-surface-variant uppercase tracking-widest text-[11px]">
                 Excerpt
               </label>
-              <span
-                className={`font-label text-[11px] ${
-                  excerpt.length > 200 ? "text-error font-bold" : "text-outline"
-                }`}
-              >
-                {excerpt.length}/200
-              </span>
+              <div className="flex items-center gap-2">
+                {validationErrors.includes("excerpt") && (
+                  <span className="text-[11px] font-label text-error font-medium">Required</span>
+                )}
+                <span
+                  className={`font-label text-[11px] ${
+                    excerpt.length > 200 ? "text-error font-bold" : "text-outline"
+                  }`}
+                >
+                  {excerpt.length}/200
+                </span>
+              </div>
             </div>
             <textarea
               value={excerpt}
-              onChange={(e) => setExcerpt(e.target.value.slice(0, 250))}
+              onChange={(e) => {
+                setExcerpt(e.target.value.slice(0, 250));
+                clearError("excerpt");
+              }}
               placeholder="Write a brief summary of your essay..."
-              className="w-full bg-surface-container-lowest border border-outline-variant p-3 font-body text-[15px] text-primary focus:border-primary focus:outline-none placeholder-outline resize-none h-24 rounded-sm"
+              className={`w-full bg-surface-container-lowest border ${
+                validationErrors.includes("excerpt") ? "border-error" : "border-outline-variant"
+              } p-3 font-body text-[15px] text-primary focus:border-primary focus:outline-none placeholder-outline resize-none h-24 rounded-sm`}
             />
           </div>
 

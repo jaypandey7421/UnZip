@@ -20,6 +20,33 @@ function calculateReadTime(text: string): number {
   return Math.max(1, Math.ceil(words / 200));
 }
 
+function isContentEmpty(contentHtml?: string | null, content?: unknown): boolean {
+  if (!contentHtml && !content) return true;
+  const html = contentHtml || "";
+  const text = html.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  const hasMedia = /<(img|iframe|video|audio)/i.test(html);
+  if (text.length > 0 || hasMedia) {
+    return false;
+  }
+  if (content && typeof content === "object") {
+    const json = content as any;
+    if (json.type === "doc" && Array.isArray(json.content) && json.content.length > 0) {
+      const hasMeaningfulContent = json.content.some((node: any) => {
+        if (node.type === "image") return true;
+        if (node.text && node.text.trim().length > 0) return true;
+        if (Array.isArray(node.content) && node.content.length > 0) {
+          return node.content.some(
+            (child: any) => child.type === "image" || (child.text && child.text.trim().length > 0)
+          );
+        }
+        return false;
+      });
+      if (hasMeaningfulContent) return false;
+    }
+  }
+  return true;
+}
+
 export interface SaveStoryInput {
   postId?: string;
   title: string;
@@ -69,9 +96,34 @@ export async function saveOrPublishStory(input: SaveStoryInput) {
   }
 
   const title = input.title?.trim();
-  if (!title) {
-    throw new Error("A title is required to save or publish a story.");
+
+  // Validate fields for publishing vs saving as draft
+  if (input.status === "published") {
+    const missing: { field: string; label: string }[] = [];
+    if (!title) missing.push({ field: "title", label: "Title" });
+    if (isContentEmpty(input.contentHtml, input.content)) missing.push({ field: "content", label: "Content" });
+    if (!input.coverImage || !input.coverImage.trim()) missing.push({ field: "coverImage", label: "Cover image" });
+    if (!input.excerpt || !input.excerpt.trim()) missing.push({ field: "excerpt", label: "Excerpt" });
+    const validTags = (input.tags || []).filter((t) => typeof t === "string" && t.trim().length > 0);
+    if (validTags.length === 0) missing.push({ field: "tags", label: "Tag" });
+
+    if (missing.length > 0) {
+      if (missing.length === 1) {
+        if (missing[0].field === "title") throw new Error("A title is required to publish an article.");
+        if (missing[0].field === "content") throw new Error("Article content is required to publish.");
+        if (missing[0].field === "coverImage") throw new Error("A cover image is required to publish an article.");
+        if (missing[0].field === "excerpt") throw new Error("An excerpt is required to publish an article.");
+        if (missing[0].field === "tags") throw new Error("At least one tag is required to publish an article.");
+      }
+      const missingLabels = missing.map((m) => m.label).join(", ");
+      throw new Error(`The following fields are required to publish an article: ${missingLabels}.`);
+    }
+  } else {
+    if (!title) {
+      throw new Error("A title is required to save a draft.");
+    }
   }
+
   const readTimeMinutes = calculateReadTime(input.contentHtml || "");
 
   // 2. Generate unique slug
