@@ -49,44 +49,45 @@ export default function ReadingListTab({ activeBookmarks }: ReadingListTabProps)
   };
 
   return (
-    <section className="flex flex-col gap-12">
+    <section className="flex flex-col gap-10">
       {activeBookmarks.length > 0 ? (
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-6 sm:gap-8">
           {activeBookmarks.map((post) => {
             const authorName =
               post.author?.firstName && post.author?.lastName
                 ? `${post.author.firstName} ${post.author.lastName}`
                 : post.author?.firstName ||
-                post.author?.username ||
-                "Robert Bringhurst";
+                  post.author?.username ||
+                  "Robert Bringhurst";
 
             return (
               <div
                 key={post.id}
-                className="group border-b border-outline-variant/30 pb-8 flex flex-row justify-between items-start gap-6"
+                className="group border-b border-outline-variant/30 pb-6 sm:pb-8 flex flex-row justify-between items-start gap-4 sm:gap-6"
               >
-                <div className="flex flex-col flex-grow">
+                <div className="flex flex-col flex-grow min-w-0">
                   <Link href={`/posts/${post.slug || post.id}`}>
-                    <h3 className="font-headline text-[24px] font-semibold text-primary group-hover:text-primary/70 transition-colors cursor-pointer mb-2">
+                    <h3 className="font-headline text-lg sm:text-[22px] md:text-[24px] font-semibold text-primary group-hover:text-primary/70 transition-colors cursor-pointer mb-2 line-clamp-2">
                       {post.title}
                     </h3>
                   </Link>
-                  <p className="font-body text-[16px] leading-[1.6] text-secondary mb-4 line-clamp-3">
+                  <p className="font-body text-sm sm:text-base leading-[1.6] text-secondary mb-3 sm:mb-4 line-clamp-2 sm:line-clamp-3">
                     {post.excerpt}
                   </p>
-                  <div className="flex justify-between items-end">
-                    <div className="flex items-center gap-6 font-label text-[12px] text-secondary uppercase tracking-widest">
+                  <div className="flex flex-wrap justify-between items-center gap-2">
+                    <div className="flex items-center gap-4 sm:gap-6 font-label text-[11px] sm:text-[12px] text-secondary uppercase tracking-widest">
                       <span>By {authorName}</span>
                     </div>
                     <button
+                      type="button"
                       onClick={() => handleRemoveBookmark(post.id)}
-                      className="text-secondary hover:text-error transition-colors text-[14px] uppercase tracking-widest font-label cursor-pointer"
+                      className="text-secondary hover:text-error transition-colors text-xs sm:text-[13px] uppercase tracking-widest font-label cursor-pointer py-1"
                     >
                       Remove
                     </button>
                   </div>
                 </div>
-                <div className="w-32 h-32 md:w-40 md:h-28 shrink-0 overflow-hidden border border-outline-variant/30 bg-surface-container relative">
+                <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-28 shrink-0 overflow-hidden border border-outline-variant/30 bg-surface-container relative rounded-sm">
                   <Link href={`/posts/${post.slug || post.id}`} className="absolute inset-0">
                     <img
                       src={getCleanCoverImage(post.coverImage)}

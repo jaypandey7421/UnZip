@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
+import { User } from "lucide-react";
 
 interface NewStoryNavbarProps {
   isSaving: boolean;
@@ -77,7 +78,15 @@ export default function NewStoryNavbar({
                   avatarBox: "w-8 h-8 rounded-full border border-outline-variant",
                 },
               }}
-            />
+            >
+              <UserButton.MenuItems>
+                <UserButton.Link
+                  label="Profile"
+                  labelIcon={<User size="16px" />}
+                  href="/profile"
+                />
+              </UserButton.MenuItems>
+            </UserButton>
           </div>
         </div>
       </div>

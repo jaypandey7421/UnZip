@@ -6,6 +6,7 @@ import DraftsTab from "./DraftsTab";
 import ReadingListTab from "./ReadingListTab";
 import { updateProfile } from "../app/actions/profile";
 import FollowButton from "./FollowButton";
+import { Pencil } from "lucide-react";
 
 interface Post {
   id: string;
@@ -54,7 +55,7 @@ const elenaBookmarks = [
     excerpt:
       "An exploration of the core principles that define beautiful, readable typesetting. Bringhurst bridges the gap between traditional craft and digital precision.",
     coverImage:
-      "https://lh3.googleusercontent.com/aida/AP1WRLtdaWAJgYQxZar_nzVgfPokHnfK0-M3EHN6A3LIRPOx4x-40dbHqcbRzpguHG1GYZj23b0tDU8M-Wli6Tyfx5MTA4hrYk6KZQ3WzGyL4JV1eHoAdxdVo-yEmLbsvcrQxO630Mr3d54RK9sp738zZ05HQgrn8zbljtFVfsXHj_l7J_TGKphRo8dYAH3iIPwImrwUz9dSzcJgoH8JjSqWIo6KzmePCGPl-oNsFZCicli9vdrHdT04L2ku1jE",
+      "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80",
     status: "published" as const,
     updatedAt: new Date(),
     contentHtml: null,
@@ -71,7 +72,7 @@ const elenaBookmarks = [
     excerpt:
       "An essential guide to how design serves people and why good design starts with an understanding of human psychology.",
     coverImage:
-      "https://lh3.googleusercontent.com/aida/AP1WRLtdaWAJgYQxZar_nzVgfPokHnfK0-M3EHN6A3LIRPOx4x-40dbHqcbRzpguHG1GYZj23b0tDU8M-Wli6Tyfx5MTA4hrYk6KZQ3WzGyL4JV1eHoAdxdVo-yEmLbsvcrQxO630Mr3d54RK9sp738zZ05HQgrn8zbljtFVfsXHj_l7J_TGKphRo8dYAH3iIPwImrwUz9dSzcJgoH8JjSqWIo6KzmePCGPl-oNsFZCicli9vdrHdT04L2ku1jE",
+      "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80",
     status: "published" as const,
     updatedAt: new Date(),
     contentHtml: null,
@@ -132,30 +133,34 @@ export default function ProfileClient({
   };
 
   return (
-    <main className="flex-grow w-full max-w-[720px] mx-auto px-5 py-12 md:py-24">
+    <main className="flex-grow w-full max-w-[720px] mx-auto px-4 sm:px-6 md:px-8 py-8 sm:py-12 md:py-20">
       {/* Profile Header */}
-      <section className="flex flex-col md:flex-row items-center md:items-start gap-8 mb-16">
-        <div className="w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border border-outline-variant shrink-0 bg-surface-container">
+      <section className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8 mb-10 sm:mb-16">
+        {/* Avatar */}
+        <div className="w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full overflow-hidden border border-outline-variant/60 shrink-0 bg-surface-container shadow-sm">
           {user.imageUrl ? (
             <img
               alt={`Profile Photo of ${cleanFullName}`}
-              className="w-full h-full object-cover "
+              className="w-full h-full object-cover"
               src={user.imageUrl}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-secondary-container text-primary font-headline text-3xl font-bold">
+            <div className="w-full h-full flex items-center justify-center bg-secondary-container text-primary font-headline text-3xl sm:text-4xl font-bold">
               {cleanFullName[0].toUpperCase()}
             </div>
           )}
         </div>
-        <div className="text-center md:text-left flex flex-col gap-4">
-          <h1 className="font-headline text-[48px] md:text-[64px] font-bold leading-[1.1] tracking-[-0.02em] text-primary">
+
+        {/* User Info & Actions */}
+        <div className="text-center sm:text-left flex flex-col items-center sm:items-start gap-3 sm:gap-4 w-full min-w-0">
+          <h1 className="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold leading-[1.15] tracking-tight text-primary break-words">
             {cleanFullName}
           </h1>
+
           {isEditingBio ? (
-            <div className="flex flex-col gap-2 max-w-md w-full items-center md:items-start">
+            <div className="flex flex-col gap-3 w-full max-w-lg">
               <textarea
-                className="w-full bg-transparent border border-outline-variant rounded p-2 font-body text-[16px] text-primary focus:ring-1 focus:ring-primary outline-none resize-y min-h-[80px]"
+                className="w-full bg-surface-container-lowest border border-outline-variant rounded-md p-3 font-body text-base text-primary focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-y min-h-[90px] transition-all"
                 value={bioInput}
                 onChange={(e) => setBioInput(e.target.value)}
                 disabled={isSavingBio}
@@ -163,27 +168,29 @@ export default function ProfileClient({
               />
               <div className="flex gap-2 justify-end w-full">
                 <button
+                  type="button"
                   onClick={() => setIsEditingBio(false)}
                   disabled={isSavingBio}
-                  className="font-label text-[12px] uppercase tracking-wider px-3 py-1.5 border border-outline-variant rounded text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="font-label text-xs uppercase tracking-wider px-3.5 py-2 border border-outline-variant rounded hover:bg-surface-container text-secondary hover:text-primary transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
+                  type="button"
                   onClick={handleSaveBio}
                   disabled={isSavingBio}
-                  className="font-label text-[12px] uppercase tracking-wider px-3 py-1.5 bg-primary text-on-primary rounded hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+                  className="font-label text-xs uppercase tracking-wider px-4 py-2 bg-primary text-on-primary rounded hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
                 >
                   {isSavingBio ? "Saving..." : "Save"}
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center md:items-start gap-2">
-              <p className="font-body text-[18px] leading-[1.8] text-secondary max-w-md">
+            <div className="flex flex-col items-center sm:items-start gap-2.5 w-full">
+              <p className="font-body text-base sm:text-lg leading-[1.7] text-secondary max-w-xl break-words">
                 {user.bio || "Focusing on digital quietness and functional design."}
               </p>
-              <div className="font-label text-[13px] leading-[1.4] text-secondary flex items-center gap-1.5">
+              <div className="font-label text-xs sm:text-[13px] leading-normal text-secondary flex flex-wrap items-center justify-center sm:justify-start gap-1.5 sm:gap-2">
                 <span>
                   {followers.toLocaleString()}{" "}
                   {followers === 1 ? "follower" : "followers"}
@@ -193,17 +200,19 @@ export default function ProfileClient({
               </div>
               {isOwner && (
                 <button
+                  type="button"
                   onClick={startEditing}
-                  className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors font-label text-[13px] uppercase tracking-wider cursor-pointer mt-1"
+                  className="flex items-center gap-1.5 text-secondary hover:text-primary transition-colors font-label text-xs sm:text-[13px] uppercase tracking-wider cursor-pointer mt-1 py-1 px-2 -ml-2 rounded hover:bg-surface-container"
                 >
-                  <span className="material-symbols-outlined text-[16px]">edit</span>
-                  Edit Bio
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit Bio</span>
                 </button>
               )}
             </div>
           )}
+
           {!isOwner && (
-            <div className="mt-2">
+            <div className="mt-1 sm:mt-2">
               <FollowButton
                 targetUserId={user.id}
                 initialIsFollowing={isFollowing}
@@ -220,36 +229,42 @@ export default function ProfileClient({
       </section>
 
       {/* Tabs Menu */}
-      <nav className="flex gap-8 border-b border-outline-variant mb-12">
+      <nav
+        className="flex gap-4 sm:gap-8 border-b border-outline-variant/40 mb-8 sm:mb-12 overflow-x-auto no-scrollbar scrollbar-none"
+        aria-label="Profile tabs"
+      >
         <button
+          type="button"
           onClick={() => setActiveTab("articles")}
-          className={`font-label text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all ${activeTab === "articles"
-            ? "text-primary border-b-2 border-primary"
-            : "text-secondary hover:text-primary"
+          className={`font-label text-xs sm:text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all border-b-2 whitespace-nowrap shrink-0 ${activeTab === "articles"
+            ? "text-primary border-primary font-semibold"
+            : "text-secondary border-transparent hover:text-primary hover:border-outline-variant"
             }`}
         >
-          Articles
+          Articles ({publishedPosts.length})
         </button>
 
         {isOwner && (
           <>
             <button
+              type="button"
               onClick={() => setActiveTab("drafts")}
-              className={`font-label text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all ${activeTab === "drafts"
-                ? "text-primary border-b-2 border-primary"
-                : "text-secondary hover:text-primary"
+              className={`font-label text-xs sm:text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all border-b-2 whitespace-nowrap shrink-0 ${activeTab === "drafts"
+                ? "text-primary border-primary font-semibold"
+                : "text-secondary border-transparent hover:text-primary hover:border-outline-variant"
                 }`}
             >
-              Drafts
+              Drafts ({draftPosts.length})
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("readingList")}
-              className={`font-label text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all ${activeTab === "readingList"
-                ? "text-primary border-b-2 border-primary"
-                : "text-secondary hover:text-primary"
+              className={`font-label text-xs sm:text-[14px] font-medium tracking-[0.05em] uppercase pb-3 cursor-pointer transition-all border-b-2 whitespace-nowrap shrink-0 ${activeTab === "readingList"
+                ? "text-primary border-primary font-semibold"
+                : "text-secondary border-transparent hover:text-primary hover:border-outline-variant"
                 }`}
             >
-              Reading List
+              Reading List ({activeBookmarks.length})
             </button>
           </>
         )}

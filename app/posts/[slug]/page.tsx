@@ -553,10 +553,10 @@ export default async function PostPage({ params }: PageProps) {
       <Navbar />
 
       {/* Main Content Reader Container */}
-      <main className="max-w-[720px] mx-auto px-5 md:px-0 py-16 md:py-32">
+      <main className="max-w-[720px] mx-auto px-4 sm:px-6 md:px-8 py-10 sm:py-16 md:py-24">
         <article>
-          <header className="mb-16">
-            <div className="flex items-center gap-2 text-[#626262] font-label text-[13px] leading-[1.4] mb-4">
+          <header className="mb-10 sm:mb-16">
+            <div className="flex flex-wrap items-center gap-2 text-secondary font-label text-xs sm:text-[13px] leading-normal mb-3 sm:mb-4">
               <span className="uppercase tracking-widest text-primary font-semibold">
                 {post.category || "Essays"}
               </span>
@@ -565,30 +565,30 @@ export default async function PostPage({ params }: PageProps) {
               <span>·</span>
               <span>{post.readTimeMinutes || 8} min read</span>
             </div>
-            <h1 className="font-headline text-[40px] md:text-[64px] font-normal leading-[1.2] md:leading-[1.1] tracking-[-0.01em] md:tracking-[-0.02em] text-primary mb-8">
+            <h1 className="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold leading-[1.15] md:leading-[1.1] tracking-tight text-primary mb-6 sm:mb-8 break-words">
               {post.title}
             </h1>
-            <div className="flex items-center gap-4 border-t border-b border-outline-variant/30 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-b border-outline-variant/30 py-3.5 sm:py-4">
               <Link
                 href={`/profile/${post.author?.username || "elena_rostova"}`}
-                className="flex items-center gap-4 hover:opacity-85 transition-opacity"
+                className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0 flex-1"
               >
                 {post.author?.imageUrl ? (
                   <img
-                    className="w-12 h-12 rounded-full object-cover shrink-0"
+                    className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover shrink-0"
                     src={post.author.imageUrl}
                     alt={cleanAuthorName}
                   />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
                     {cleanAuthorName[0]}
                   </div>
                 )}
-                <div>
-                  <div className="font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] text-primary">
+                <div className="min-w-0">
+                  <div className="font-label text-sm sm:text-[15px] font-medium leading-[1.2] tracking-wide text-primary truncate">
                     {cleanAuthorName}
                   </div>
-                  <div className="font-label text-[13px] leading-[1.4] text-[#626262]">
+                  <div className="font-label text-xs sm:text-[13px] leading-normal text-secondary truncate max-w-[180px] sm:max-w-xs md:max-w-md">
                     {cleanAuthorBio}
                   </div>
                 </div>
@@ -598,17 +598,17 @@ export default async function PostPage({ params }: PageProps) {
                   targetUserId={authorId}
                   initialIsFollowing={isFollowingAuthor}
                   isSignedIn={!!userId}
-                  className="ml-auto bg-primary text-on-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer inline-flex items-center justify-center"
-                  followingClassName="ml-auto border border-outline-variant text-primary font-label text-xs px-4 py-1.5 rounded-DEFAULT hover:border-error hover:text-error transition-colors cursor-pointer inline-flex items-center justify-center bg-transparent"
+                  className="bg-primary text-on-primary font-label text-xs px-3.5 sm:px-4 py-1.5 rounded-DEFAULT hover:opacity-90 transition-opacity cursor-pointer inline-flex items-center justify-center shrink-0"
+                  followingClassName="border border-outline-variant text-primary font-label text-xs px-3.5 sm:px-4 py-1.5 rounded-DEFAULT hover:border-error hover:text-error transition-colors cursor-pointer inline-flex items-center justify-center bg-transparent shrink-0"
                 />
               )}
             </div>
           </header>
 
           {/* Featured Image */}
-          <div className="w-full mb-10 overflow-hidden bg-surface-container rounded-sm">
+          <div className="w-full mb-8 sm:mb-12 overflow-hidden bg-surface-container rounded-sm shadow-sm">
             <img
-              className="w-full h-auto object-cover max-h-[480px]"
+              className="w-full h-auto object-cover max-h-[280px] sm:max-h-[400px] md:max-h-[500px]"
               src={getCleanCoverImage(post.coverImage)}
               alt={post.title}
             />
@@ -616,7 +616,7 @@ export default async function PostPage({ params }: PageProps) {
 
           {/* Render article HTML directly */}
           <div
-            className="prose-content font-body text-[18px] leading-[1.8] space-y-8 text-[#444748] select-text"
+            className="prose-content font-body text-base sm:text-[18px] leading-[1.75] sm:leading-[1.8] space-y-6 sm:space-y-8 text-[#444748] select-text break-words"
             dangerouslySetInnerHTML={{
               __html: post.contentHtml || `<p>${post.excerpt}</p>`,
             }}
@@ -624,15 +624,19 @@ export default async function PostPage({ params }: PageProps) {
         </article>
 
         {/* Interaction Bar */}
-        <div className="mt-32 pt-8 border-t border-outline-variant/30 flex items-center justify-between">
+        <div className="mt-16 sm:mt-24 md:mt-32 pt-6 sm:pt-8 border-t border-outline-variant/30 flex items-center justify-between gap-4">
           <LikeButton
             postId={post.id}
             initialLiked={isLiked}
             initialLikeCount={post.likeCount || 0}
             isSignedIn={!!userId}
           />
-          <div className="flex gap-4">
-            <button className="w-10 h-10 rounded-full border border-outline-variant/30 flex items-center justify-center text-[#626262] hover:border-primary hover:text-primary hover:scale-105 transition-all cursor-pointer">
+          <div className="flex gap-3 sm:gap-4">
+            <button
+              type="button"
+              className="w-10 h-10 rounded-full border border-outline-variant/30 flex items-center justify-center text-[#626262] hover:border-primary hover:text-primary hover:scale-105 transition-all cursor-pointer"
+              aria-label="Share story"
+            >
               <span className="material-symbols-outlined text-sm">share</span>
             </button>
             {/* Save Button reuse */}
@@ -646,17 +650,17 @@ export default async function PostPage({ params }: PageProps) {
         </div>
 
         {/* Responses (Comments) Section */}
-        <section className="mt-32">
-          <h3 className="font-headline text-[20px] font-semibold tracking-[-0.01em] mb-8 text-primary">
+        <section className="mt-16 sm:mt-24 md:mt-32">
+          <h3 className="font-headline text-lg sm:text-xl md:text-[22px] font-semibold tracking-tight mb-6 sm:mb-8 text-primary">
             Responses ({totalComments})
           </h3>
 
           {/* Author Bio Card box */}
-          <div className="flex flex-col gap-8 mb-32 py-8 border-t border-b border-outline-variant/30 font-body">
-            <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-6 sm:gap-8 mb-16 sm:mb-24 md:mb-32 py-6 sm:py-8 border-t border-b border-outline-variant/30 font-body">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
               <Link
                 href={`/profile/${post.author?.username || "elena_rostova"}`}
-                className="flex items-center gap-4 hover:opacity-85 transition-opacity"
+                className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0"
               >
                 {post.author?.imageUrl ? (
                   <img
@@ -670,12 +674,10 @@ export default async function PostPage({ params }: PageProps) {
                   </div>
                 )}
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-headline text-[20px] font-semibold text-primary">
-                      Written by {cleanAuthorName}
-                    </h4>
-                  </div>
-                  <div className="font-label text-[13px] leading-[1.4] text-[#626262] mt-1">
+                  <h4 className="font-headline text-lg sm:text-[20px] font-semibold text-primary">
+                    Written by {cleanAuthorName}
+                  </h4>
+                  <div className="font-label text-xs sm:text-[13px] leading-normal text-secondary mt-0.5">
                     {authorFollowerCount.toLocaleString()}{" "}
                     {authorFollowerCount === 1 ? "follower" : "followers"}{" "}
                     <span className="mx-1">·</span>{" "}
@@ -688,12 +690,12 @@ export default async function PostPage({ params }: PageProps) {
                   targetUserId={authorId}
                   initialIsFollowing={isFollowingAuthor}
                   isSignedIn={!!userId}
-                  className="border border-primary text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:bg-primary hover:text-on-primary transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center"
-                  followingClassName="border border-outline-variant bg-surface-container text-primary font-label text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-6 py-2 hover:border-error hover:text-error transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center"
+                  className="border border-primary text-primary font-label text-xs sm:text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-4 sm:px-6 py-2 hover:bg-primary hover:text-on-primary transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center shrink-0"
+                  followingClassName="border border-outline-variant bg-surface-container text-primary font-label text-xs sm:text-[14px] font-medium leading-[1.2] tracking-[0.05em] px-4 sm:px-6 py-2 hover:border-error hover:text-error transition-all duration-200 rounded-none cursor-pointer inline-flex items-center justify-center shrink-0"
                 />
               )}
             </div>
-            <p className="text-[16px] leading-[1.6] text-[#444748] leading-relaxed">
+            <p className="text-sm sm:text-base leading-[1.6] text-[#444748] leading-relaxed break-words">
               {cleanAuthorBio}. Exploring the bounds of visual quietness and
               human cognition in hyper-connected spaces.
             </p>
@@ -703,7 +705,7 @@ export default async function PostPage({ params }: PageProps) {
           <CommentForm postId={post.id} isSignedIn={!!userId} />
 
           {/* Comment Feed list */}
-          <div className="space-y-8 mt-10">
+          <div className="space-y-6 sm:space-y-8 mt-8 sm:mt-10">
             {postComments.length > 0 ? (
               postComments.map((comment, index) => (
                 <CommentItem
@@ -724,19 +726,19 @@ export default async function PostPage({ params }: PageProps) {
       </main>
 
       {/* Recommended Posts Grid (Read Next) */}
-      <section className="bg-surface-container-lowest py-24 border-t border-outline-variant/30">
-        <div className="max-w-[1280px] mx-auto px-5 md:px-16">
-          <h3 className="font-headline text-[32px] font-normal leading-[1.3] mb-12 text-primary">
+      <section className="bg-surface-container-lowest py-16 sm:py-20 md:py-24 border-t border-outline-variant/30">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-12 lg:px-16">
+          <h3 className="font-headline text-2xl sm:text-3xl md:text-[32px] font-semibold leading-[1.3] mb-8 sm:mb-12 text-primary">
             Read Next
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
             {recommendedPosts.map((rPost, idx) => {
               const rDateStr = rPost.publishedAt
                 ? new Date(rPost.publishedAt).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })
                 : "Oct 12, 2024";
 
               const category = rPost.category || "Design Theory";
@@ -744,7 +746,7 @@ export default async function PostPage({ params }: PageProps) {
 
               return (
                 <article key={rPost.id || idx} className="group cursor-pointer">
-                  <div className="aspect-[4/3] w-full mb-6 overflow-hidden rounded-lg bg-surface-container relative">
+                  <div className="aspect-[16/10] sm:aspect-[4/3] w-full mb-4 sm:mb-6 overflow-hidden rounded-lg bg-surface-container relative">
                     <Link
                       href={`/posts/${rPost.slug || rPost.id}`}
                       className="absolute inset-0"
@@ -766,7 +768,7 @@ export default async function PostPage({ params }: PageProps) {
                   <div>
                     <Link href={`/posts/${rPost.slug || rPost.id}`}>
                       <div>
-                        <div className="flex items-center gap-3 mb-3">
+                        <div className="flex items-center gap-3 mb-2.5 sm:mb-3">
                           <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
                             {category}
                           </span>
@@ -779,10 +781,10 @@ export default async function PostPage({ params }: PageProps) {
                             </span>
                           )}
                         </div>
-                        <h3 className="font-headline text-headline-sm text-primary mb-3 group-hover:text-secondary transition-colors">
+                        <h3 className="font-headline text-lg sm:text-headline-sm text-primary mb-2 sm:mb-3 group-hover:text-secondary transition-colors line-clamp-2">
                           {rPost.title}
                         </h3>
-                        <p className="font-body text-body-md text-secondary line-clamp-3">
+                        <p className="font-body text-sm sm:text-body-md text-secondary line-clamp-3">
                           {rPost.excerpt}
                         </p>
                       </div>
