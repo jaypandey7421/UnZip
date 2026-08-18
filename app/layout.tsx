@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Geist, Geist_Mono, IBM_Plex_Sans, Archivo_Narrow, Arimo } from "next/font/google";
 import "./globals.css";
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ClerkProvider>
           {children}
         </ClerkProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
