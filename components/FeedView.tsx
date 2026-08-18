@@ -20,6 +20,7 @@ export interface FeedPost {
   excerpt?: string | null;
   coverImage?: string | null;
   publishedAt: Date | string | null;
+  tags?: string[] | { name: string }[] | null;
   category?: string | null;
   readTimeMinutes?: number | null;
   author?: PostAuthor | null;
@@ -151,7 +152,14 @@ export default function FeedView({
             })
             : "Recent";
 
-          const category = post.category || "Essay";
+          const category =
+            (Array.isArray(post.tags) && post.tags.length > 0
+              ? typeof post.tags[0] === "string"
+                ? post.tags[0]
+                : (post.tags[0] as any)?.name
+              : null) ||
+            post.category ||
+            "Essay";
           const authorName =
             post.author?.firstName && post.author?.lastName
               ? `${post.author.firstName} ${post.author.lastName}`

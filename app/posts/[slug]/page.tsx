@@ -6,7 +6,17 @@ import LikeButton from "../../../components/LikeButton";
 import FollowButton from "../../../components/FollowButton";
 import CommentItem from "../../../components/CommentItem";
 import { db } from "../../../db/index";
-import { posts, users, comments, readingList, follows, postLikes, commentLikes } from "../../../db/schema";
+import {
+  posts,
+  users,
+  comments,
+  readingList,
+  follows,
+  postLikes,
+  commentLikes,
+  tags,
+  postTags,
+} from "../../../db/schema";
 import { eq, desc, and, ne, count, inArray } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
@@ -17,199 +27,6 @@ interface PageProps {
     slug: string;
   }>;
 }
-
-// Resilient fallback posts from the design system reference screen
-const fallbackArticles: Record<string, any> = {
-  "fallback-1": {
-    id: "fallback-1",
-    slug: "the-architecture-of-silence",
-    title: "The Architecture of Silence",
-    excerpt:
-      "Why negative space is not empty space, but the fundamental structure that gives meaning to the forms it surrounds. Exploring the psychology of visual quietness in digital interfaces.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuAbGyYTaLo5XVkKoppm42hJ-lKCqKyvIq9iE3deFW6qyuFyqNWtF8mpeT_hCJtyJeXpVnfB5xz6_8Oya85dKE5qPePKy211su7cHkifX99C88KYAW-wX7fi20kBD9-bePGT-n5K5qRyh4HQ4HSkKMIL7yCT269vq6VXRLWSctNYla7nyp1JqZl_bRXHGoYtkkNdWky9hMvZ80z3b0kf9ahS5tUdTrXkVX_NI_qZrjg7GNQuWi5MZrI4",
-    publishedAt: new Date("2024-10-12"),
-    category: "Design",
-    readTimeMinutes: 8,
-    likeCount: 1204,
-    contentHtml: `
-      <p>In an era defined by incessant notification pings and the algorithmic curation of our attention, silence has transformed from a naturally occurring phenomenon into a luxury commodity. The modern mind is constantly processing, parsing, and reacting. We have built cathedrals of noise, and in doing so, we have forgotten the profound architecture of silence.</p>
-      <p>Consider the structure of a thought. It requires space to expand, an environment free from immediate contradiction or distraction to find its own weight. When we fill every interstitial moment—waiting for a train, standing in an elevator, the brief pause before sleep—with digital input, we strip the mind of its necessary whitespace.</p>
-      <figure class="my-16">
-        <img class="w-full h-auto rounded-sm" alt="Visualizing the spatial requirements of deep thought." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbQ7xkoItxsCZ_sqbbdEDY2t0Ue_nyHPSXOe_GOmLTaMdUIr9BQt3ml-cD0fuI5kV96eDvh1iDU2AYWspmuQdFgd7R2ikBls2AHPTa42Z70dBEcKNRZoBBw1YasqG8-JlGXnvY6niSBXj7IN34ifWKeW7WSQD7L6Yhq2yUBXY6H8Zv3S9vGtm8liPNN707Xi3g2yY91UXqHp6w9Wus6ll1KfUtkUEs2fpMnzTfVpXd7DO-QRrxfIuv" />
-        <figcaption class="text-center font-label text-caption text-secondary/60 mt-2">Visualizing the spatial requirements of deep thought.</figcaption>
-      </figure>
-      <blockquote class="border-l-2 border-primary pl-8 my-16 italic font-headline text-[32px] leading-[1.3] text-primary">
-        "We are drowning in information, while starving for wisdom. The world henceforth will be run by synthesizers, people able to put together the right information at the right time, think critically about it, and make important choices wisely."
-      </blockquote>
-      <p>The practice of cultivating silence isn't merely about shutting off devices. It is an intentional design choice for our lives. Just as a typographer uses kerning and leading to make text readable, we must use quiet moments to make our lives legible.</p>
-      <ul class="space-y-2 list-none ml-0 pl-0 my-6">
-        <li class="relative pl-4 before:content-['-'] before:absolute before:left-0 before:text-[#0055FF] before:font-bold">Intentional disconnection rituals</li>
-        <li class="relative pl-4 before:content-['-'] before:absolute before:left-0 before:text-[#0055FF] before:font-bold">Embracing boredom as a creative catalyst</li>
-        <li class="relative pl-4 before:content-['-'] before:absolute before:left-0 before:text-[#0055FF] before:font-bold">Designing physical spaces that reject intrusion</li>
-      </ul>
-      <p>As we navigate this hyper-connected century, the most radical act of rebellion might simply be to sit still, in a quiet room, and let a single thought reach its natural conclusion without interference.</p>
-    `,
-    author: {
-      username: "elena_rostova",
-      firstName: "Elena",
-      lastName: "Rostova",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuDlSjOSqAjVImELQKlWq3uUbWZbySlAppp9ntU9-vQyBoHxyg0lKE5cVjHr5qjdocTmZrwzhr47DorlsmsKL2FCvQwt1yEDeZmQBOESA6IluE75P98_ywMMZe16Wfz5dWD-XZsK8NRPhEuiTQKA0FGBvoRqI4TKezW2ybw9QSKVSlZd3MQn485up6URqRdxl7D_3cheXALC2Lz6qeg1pHOAcpA99BynCTEHX6B1wxio8iB4PXIcQ72M",
-      bio: "Author & Cultural Critic",
-    },
-  },
-  "fallback-2": {
-    id: "fallback-2",
-    slug: "typographic-determinism",
-    title: "Typographic Determinism",
-    excerpt:
-      "How the shape of the letters we read subtly alters the meaning of the words they form. An essay on the subconscious impact of functional typography in long-form reading.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuAPfvWqWE55_chZNfrAWKyHx57dK13t4F8VbUtXdOZg_rnTGL7lU6bsPbYBfNyWJCt_ECsZY6qG4mLCT90nUKpaxm6UAIhWHNYZTmQbXxHzpZfKBTksiyqJv2QtB4_wIcFZ60Hw8LCuQAvbSu9SqzjfluajLJ9Nqq4trpxvsLf8tVa4uJhFQPIaPKDcT--w9lLPjVsUOtaBZxh4x9PZnpygriSZX6rZy2hjyV4M6wV5os0oM99jSxNz",
-    publishedAt: new Date("2024-10-10"),
-    category: "Philosophy",
-    readTimeMinutes: 7,
-    likeCount: 843,
-    contentHtml: `
-      <p>How the shape of the letters we read subtly alters the meaning of the words they form. Typography is not merely a vehicle for language; it is an active partner in communication that shapes, shifts, and directs human attention.</p>
-      <p>When we look at condensed modern interfaces, the layout communicates efficiency. In contrast, historical, serif-based editorial pages prompt cognitive slowdown and deeper reflection. We explore the design choices of typographers who seek to alter human focus.</p>
-    `,
-    author: {
-      username: "typesetter",
-      firstName: "Gutenberg",
-      lastName: "John",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida/AP1WRLtMEQbEEPTXQVmou3JLylDw24CsDnR3HQAfDmCsD9b3NWii3pKCU6t03RTp8yNSxNuWrapngJI0P6-XW9DZWFjsH4J2xyu9ip7gS4cgPQPAjjg1KQ5lSlqdzIZJ9xR_jVVf9SyJ4EOHMIvZTDZV_PZLSgxjOXD8IyDirSFtjx3i0NukO1Ss7aPuC64CfMNUbt4paS-Iuqp3sa1dlbRPto1PNEv3sD8_jbMEOlBvzeaOGYO9MzEDPADFk6I",
-      bio: "Typographical Historian",
-    },
-  },
-  "fallback-3": {
-    id: "fallback-3",
-    slug: "the-attention-economy-deficit",
-    title: "The Attention Economy Deficit",
-    excerpt:
-      "Reclaiming cognitive bandwidth in an era of infinite scroll. Strategies for cultivating deep work habits by intentionally restricting access to high-dopamine digital environments.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBGPGx3CSosNB43uBwEBqrn5EDonIrSf3EeU_9h5LnDQc9ojIvOVIriEcSpRLpmz9sviUY3H9AkNY03kUBgcGcCuf-G6r-ceyPV_arYIyS_gEgZaNGv0nWKw5zgZJYpJrkF_ZaeRBWbPpo3uP9ClvQ2i6GBgs1F3JLbzk3E0afdDVMIyGZhLJqx0niLBafQx134V2Eb3C-2i9jVOgrRG3VBEy74vCGiRl-KH4zJgCETvXv4EN1v2i1j",
-    publishedAt: new Date("2024-10-05"),
-    category: "Culture",
-    readTimeMinutes: 10,
-    likeCount: 912,
-    contentHtml: `
-      <p>Reclaiming cognitive bandwidth in an era of infinite scroll. We study methods for cultivating deep work habits by restricting high-dopamine inputs. The human attention span is shrinking under algorithmic micro-targeting, but active cognitive restructuring can reclaim focus.</p>
-    `,
-    author: {
-      username: "calm_tech",
-      firstName: "Mark",
-      lastName: "Weiser",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuCDgoHUGJhwfWgq3yyBRezrA7WjMeyBT47RnEVoTj9cMyPyW_R_0IvrMQ-mvcT78Hz2LSXgYxBYwx981MU6eswCp_wAhMU3n3NjpuGESTsh-7NqfRjzIeG23TmxEf3PvnPCV2k3KVVzQsO3nArLjeMfbIrLpP7x0a00r0zhELyCO7jONKmHIjwKgOGIL7K4vEsIgigtRlu-HU4ikg4ksEHIE2gmHfW5_zKU0NWmIeAWaMKCYcYYC2iE",
-      bio: "Chief Scientist & Quiet Designer",
-    },
-  },
-  "the-brutalism-of-digital-interfaces": {
-    id: "fallback-4",
-    slug: "the-brutalism-of-digital-interfaces",
-    title: "The Brutalism of Digital Interfaces",
-    excerpt:
-      "Why raw, unstyled utility is becoming the new premium aesthetic in software design.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuDJayx6CUyC9VS_7kUlAzmLwjTDT3jg9YVWoZ7i-bkNNGHeCLevizea3yQr3-WrTPcXP5sRsNUGLwLJeL6Ipess3TSotifeXpkhKk5HAUjj8SyKiagMRsw315YmQ0hv6BoZzEq9DwkQVcBXbh9LUtolJpgfmuE78ZVmw34cVZKgKp8bGZPygJ0yLm7VnBUDz7bBodPYrX3aW4h7e6cmWNnmYIfJ4ltW6sKJNxKtJRMQxCPLMCIOSpZI",
-    publishedAt: new Date("2024-10-12"),
-    category: "Design Theory",
-    readTimeMinutes: 4,
-    likeCount: 520,
-    contentHtml: `<p>Why raw, unstyled utility is becoming the new premium aesthetic in software design. Brutalist design rejects gradients, shadows, and rounded buttons in favor of high-contrast raw layouts, prioritizing readability and loading speed.</p>`,
-    author: {
-      username: "elena_rostova",
-      firstName: "Elena",
-      lastName: "Rostova",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuDlSjOSqAjVImELQKlWq3uUbWZbySlAppp9ntU9-vQyBoHxyg0lKE5cVjHr5qjdocTmZrwzhr47DorlsmsKL2FCvQwt1yEDeZmQBOESA6IluE75P98_ywMMZe16Wfz5dWD-XZsK8NRPhEuiTQKA0FGBvoRqI4TKezW2ybw9QSKVSlZd3MQn485up6URqRdxl7D_3cheXALC2Lz6qeg1pHOAcpA99BynCTEHX6B1wxio8iB4PXIcQ72M",
-      bio: "Author & Cultural Critic",
-    },
-  },
-  "in-praise-of-friction": {
-    id: "fallback-5",
-    slug: "in-praise-of-friction",
-    title: "In Praise of Friction",
-    excerpt:
-      "When seamless experiences remove our agency, adding intentional difficulty might be the answer.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCY37N_rixer_z_1KVIQlOZUDsQBjlGymSnIHmCz2IHLc_MOsjSiZTzmbFsxFWyRvU9A41ACMxjknH2W61nUuZtUYsz0FdWhz8XAl58nptDvN14BPov0ELoSU3gTdahsOoTfOsV6MB_q90bpNNzVESw1cbaz7G_8Aad-1yLBEeN_9kUIHjVm6vp3wCdS-1-1AsShGMVN5BKhVXqqj2ci1J8uU7NkcR_3LXNl2ScntY4nm6mrSZKDZvl",
-    publishedAt: new Date("2024-10-10"),
-    category: "Philosophy",
-    readTimeMinutes: 6,
-    likeCount: 651,
-    contentHtml: `<p>When seamless experiences remove our agency, adding intentional difficulty might be the answer. Friction makes actions deliberate. frictionless checkouts, auto-scrolling feeds, and one-tap interactions decrease critical thinking and direct human agency.</p>`,
-    author: {
-      username: "elena_rostova",
-      firstName: "Elena",
-      lastName: "Rostova",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuDlSjOSqAjVImELQKlWq3uUbWZbySlAppp9ntU9-vQyBoHxyg0lKE5cVjHr5qjdocTmZrwzhr47DorlsmsKL2FCvQwt1yEDeZmQBOESA6IluE75P98_ywMMZe16Wfz5dWD-XZsK8NRPhEuiTQKA0FGBvoRqI4TKezW2ybw9QSKVSlZd3MQn485up6URqRdxl7D_3cheXALC2Lz6qeg1pHOAcpA99BynCTEHX6B1wxio8iB4PXIcQ72M",
-      bio: "Author & Cultural Critic",
-    },
-  },
-  "the-48-hour-analog-reset": {
-    id: "fallback-6",
-    slug: "the-48-hour-analog-reset",
-    title: "The 48-Hour Analog Reset",
-    excerpt:
-      "A practical guide to stepping away from the grid to recalibrate your attention span.",
-    coverImage:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuD5ZLMsSsFtgYTVPgXbNbEPXPq0WATytad9musjEPWrkOQh0nLFhLfSmrxrV4f_ka3SjMrTlz1whXCMv6RTsFCylYCp2wgOIwpbmuPpjVTi-7hn6AzE1QMKbxa1GO2vBTywo2sOMTxDh7I6_grEWmBkwzHwk2Tu1TtsU6kZsxPYImM5tvEIG7-imUPs1HNKGgd2WgDqgmt7QrMOooh2VA9ymT5d03jam3uoifGVCw1rtzKCaC9-MzYY",
-    publishedAt: new Date("2024-10-05"),
-    category: "Lifestyle",
-    readTimeMinutes: 8,
-    likeCount: 782,
-    contentHtml: `<p>A practical guide to stepping away from the grid to recalibrate your attention span. Steps include: turning off all digital notifications, designating physical reading binders, spending two days without internet access, and keeping a physical reflection journal.</p>`,
-    author: {
-      username: "elena_rostova",
-      firstName: "Elena",
-      lastName: "Rostova",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuDlSjOSqAjVImELQKlWq3uUbWZbySlAppp9ntU9-vQyBoHxyg0lKE5cVjHr5qjdocTmZrwzhr47DorlsmsKL2FCvQwt1yEDeZmQBOESA6IluE75P98_ywMMZe16Wfz5dWD-XZsK8NRPhEuiTQKA0FGBvoRqI4TKezW2ybw9QSKVSlZd3MQn485up6URqRdxl7D_3cheXALC2Lz6qeg1pHOAcpA99BynCTEHX6B1wxio8iB4PXIcQ72M",
-      bio: "Author & Cultural Critic",
-    },
-  },
-};
-
-// Curated comments for fallbacks
-const fallbackComments = [
-  {
-    id: "comment-1",
-    content:
-      "The analogy of typography applied to life's pacing is brilliant. We constantly seek 'content' without considering the 'leading' between moments that makes life comprehensible.",
-    createdAt: new Date(Date.now() - 7200000), // 2 hours ago
-    likeCount: 12,
-    author: {
-      username: "julian_vance",
-      firstName: "Julian",
-      lastName: "Vance",
-      imageUrl:
-        "https://lh3.googleusercontent.com/aida-public/AB6AXuCDgoHUGJhwfWgq3yyBRezrA7WjMeyBT47RnEVoTj9cMyPyW_R_0IvrMQ-mvcT78Hz2LSXgYxBYwx981MU6eswCp_wAhMU3n3NjpuGESTsh-7NqfRjzIeG23TmxEf3PvnPCV2k3KVVzQsO3nArLjeMfbIrLpP7x0a00r0zhELyCO7jONKmHIjwKgOGIL7K4vEsIgigtRlu-HU4ikg4ksEHIE2gmHfW5_zKU0NWmIeAWaMKCYcYYC2iE",
-    },
-    replies: [
-      {
-        id: "reply-1",
-        content:
-          "Thank you, Julian. I think as designers of our own time, we often forget that negative space is an active design element, not just an empty void.",
-        createdAt: new Date(Date.now() - 3600000), // 1 hour ago
-        likeCount: 5,
-        isAuthor: true,
-        author: {
-          username: "elena_rostova",
-          firstName: "Elena",
-          lastName: "Rostova",
-          imageUrl:
-            "https://lh3.googleusercontent.com/aida-public/AB6AXuDlSjOSqAjVImELQKlWq3uUbWZbySlAppp9ntU9-vQyBoHxyg0lKE5cVjHr5qjdocTmZrwzhr47DorlsmsKL2FCvQwt1yEDeZmQBOESA6IluE75P98_ywMMZe16Wfz5dWD-XZsK8NRPhEuiTQKA0FGBvoRqI4TKezW2ybw9QSKVSlZd3MQn485up6URqRdxl7D_3cheXALC2Lz6qeg1pHOAcpA99BynCTEHX6B1wxio8iB4PXIcQ72M",
-        },
-      },
-    ],
-  },
-];
 
 export default async function PostPage({ params }: PageProps) {
   const { slug } = await params;
@@ -295,17 +112,7 @@ export default async function PostPage({ params }: PageProps) {
     console.error("Failed to query article from database:", error);
   }
 
-  // 3. Fallback mock article check if database query yields nothing
-  if (!post) {
-    post =
-      fallbackArticles[slug] ||
-      fallbackArticles[slug.toLowerCase()] ||
-      Object.values(fallbackArticles).find(
-        (p) => p.slug.toLowerCase() === slug.toLowerCase()
-      );
-  }
-
-  // If no article found anywhere, render 404
+  // If no article found in database, render 404
   if (!post) {
     return (
       <div className="min-h-screen flex flex-col justify-center items-center font-body bg-surface text-on-surface">
@@ -325,77 +132,71 @@ export default async function PostPage({ params }: PageProps) {
     );
   }
 
-  // Fetch comments (real comments for DB posts, fallback for mock posts)
+  // Fetch comments
   let postComments: any[] = [];
-  const isFallbackPost = post.id.startsWith("fallback");
+  try {
+    const dbComments = await db
+      .select({
+        id: comments.id,
+        authorId: comments.authorId,
+        content: comments.content,
+        createdAt: comments.createdAt,
+        isEdited: comments.isEdited,
+        deletedAt: comments.deletedAt,
+        likeCount: comments.likeCount,
+        parentId: comments.parentId,
+        author: {
+          id: users.id,
+          username: users.username,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          imageUrl: users.imageUrl,
+        },
+      })
+      .from(comments)
+      .leftJoin(users, eq(comments.authorId, users.id))
+      .where(eq(comments.postId, post.id))
+      .orderBy(desc(comments.createdAt));
 
-  if (!isFallbackPost) {
-    try {
-      const dbComments = await db
-        .select({
-          id: comments.id,
-          authorId: comments.authorId,
-          content: comments.content,
-          createdAt: comments.createdAt,
-          isEdited: comments.isEdited,
-          deletedAt: comments.deletedAt,
-          likeCount: comments.likeCount,
-          parentId: comments.parentId,
-          author: {
-            id: users.id,
-            username: users.username,
-            firstName: users.firstName,
-            lastName: users.lastName,
-            imageUrl: users.imageUrl,
-          },
-        })
-        .from(comments)
-        .leftJoin(users, eq(comments.authorId, users.id))
-        .where(eq(comments.postId, post.id))
-        .orderBy(desc(comments.createdAt));
-
-      // Query which comments/replies the user has liked
-      let likedCommentIds = new Set<string>();
-      if (userId && dbComments.length > 0) {
-        try {
-          const userCommentLikes = await db
-            .select({ commentId: commentLikes.commentId })
-            .from(commentLikes)
-            .where(
-              and(
-                eq(commentLikes.userId, userId),
-                inArray(
-                  commentLikes.commentId,
-                  dbComments.map((c) => c.id)
-                )
+    // Query which comments/replies the user has liked
+    let likedCommentIds = new Set<string>();
+    if (userId && dbComments.length > 0) {
+      try {
+        const userCommentLikes = await db
+          .select({ commentId: commentLikes.commentId })
+          .from(commentLikes)
+          .where(
+            and(
+              eq(commentLikes.userId, userId),
+              inArray(
+                commentLikes.commentId,
+                dbComments.map((c) => c.id)
               )
-            );
-          likedCommentIds = new Set(
-            userCommentLikes.map((cl) => cl.commentId)
+            )
           );
-        } catch (e) {
-          console.error("Failed to query user comment likes:", e);
-        }
+        likedCommentIds = new Set(
+          userCommentLikes.map((cl) => cl.commentId)
+        );
+      } catch (e) {
+        console.error("Failed to query user comment likes:", e);
       }
-
-      // Separate parent comments and replies (one nested tier)
-      const parents = dbComments.filter((c) => !c.parentId);
-      postComments = parents.map((parent) => ({
-        ...parent,
-        isLiked: likedCommentIds.has(parent.id),
-        replies: dbComments
-          .filter((c) => c.parentId === parent.id)
-          .map((reply) => ({
-            ...reply,
-            isLiked: likedCommentIds.has(reply.id),
-            isAuthor: reply.author?.username === post.author?.username,
-          })),
-      }));
-    } catch (error) {
-      console.error("Failed to query article comments:", error);
     }
-  } else {
-    postComments = fallbackComments;
+
+    // Separate parent comments and replies (one nested tier)
+    const parents = dbComments.filter((c) => !c.parentId);
+    postComments = parents.map((parent) => ({
+      ...parent,
+      isLiked: likedCommentIds.has(parent.id),
+      replies: dbComments
+        .filter((c) => c.parentId === parent.id)
+        .map((reply) => ({
+          ...reply,
+          isLiked: likedCommentIds.has(reply.id),
+          isAuthor: reply.author?.username === post.author?.username,
+        })),
+    }));
+  } catch (error) {
+    console.error("Failed to query article comments:", error);
   }
 
   // Fetch reading list bookmark state
@@ -416,7 +217,7 @@ export default async function PostPage({ params }: PageProps) {
 
   // Fetch post like state
   let isLiked = false;
-  if (userId && !isFallbackPost) {
+  if (userId) {
     try {
       const likedRecord = await db
         .select({ userId: postLikes.userId })
@@ -434,10 +235,28 @@ export default async function PostPage({ params }: PageProps) {
     }
   }
 
-  // Fetch "Read Next" recommended articles (dynamic from DB excluding current post, or fallback mock posts)
+  // Fetch tags for current post
+  let postTagsList: { id: string; name: string; slug: string }[] = [];
+  try {
+    postTagsList = await db
+      .select({
+        id: tags.id,
+        name: tags.name,
+        slug: tags.slug,
+      })
+      .from(postTags)
+      .innerJoin(tags, eq(postTags.tagId, tags.id))
+      .where(eq(postTags.postId, post.id));
+  } catch (e) {
+    console.error("Failed to query post tags:", e);
+  }
+
+  const postCategory = postTagsList[0]?.name || "Essays";
+
+  // Fetch "Read Next" recommended articles (dynamic from DB excluding current post)
   let recommendedPosts: any[] = [];
   try {
-    recommendedPosts = await db
+    const dbRecommendedPosts = await db
       .select({
         id: posts.id,
         title: posts.title,
@@ -458,31 +277,40 @@ export default async function PostPage({ params }: PageProps) {
       .where(and(eq(posts.status, "published"), ne(posts.id, post.id)))
       .orderBy(desc(posts.publishedAt))
       .limit(3);
+
+    if (dbRecommendedPosts.length > 0) {
+      const recPostIds = dbRecommendedPosts.map((p) => p.id);
+      const recPostTags = await db
+        .select({
+          postId: postTags.postId,
+          tagId: tags.id,
+          name: tags.name,
+          slug: tags.slug,
+        })
+        .from(postTags)
+        .innerJoin(tags, eq(postTags.tagId, tags.id))
+        .where(inArray(postTags.postId, recPostIds));
+
+      recommendedPosts = dbRecommendedPosts.map((p) => ({
+        ...p,
+        tags: recPostTags
+          .filter((t) => t.postId === p.id)
+          .map((t) => t.name),
+      }));
+    }
   } catch (error) {
     console.error("Failed to query recommended posts:", error);
   }
 
-  // Fallback recommended posts mapping
-  if (recommendedPosts.length < 3) {
-    const list = Object.values(fallbackArticles).filter(
-      (p) => p.slug !== post.slug
-    );
-    // Merge or pad recommendations
-    recommendedPosts = [...recommendedPosts, ...list].slice(0, 3);
-  }
-
   // Fetch author follow status and counts
-  const authorId =
-    post.author?.id ||
-    post.authorId ||
-    (isFallbackPost ? "fallback-elena" : post.author?.username || null);
+  const authorId = post.author?.id || post.authorId || null;
   const isOwnPost = Boolean(userId && authorId && userId === authorId);
 
   let isFollowingAuthor = false;
-  let authorFollowerCount = isFallbackPost ? 119000 : 0;
-  let authorFollowingCount = isFallbackPost ? 416 : 0;
+  let authorFollowerCount = 0;
+  let authorFollowingCount = 0;
 
-  if (authorId && !authorId.startsWith("fallback")) {
+  if (authorId) {
     try {
       const [followerRes] = await db
         .select({ count: count() })
@@ -522,13 +350,13 @@ export default async function PostPage({ params }: PageProps) {
       day: "numeric",
       year: "numeric",
     })
-    : "October 24, 2024";
+    : "Recently published";
 
-  const cleanAuthorBio = post.author?.bio || "Author & Essayist";
+  const cleanAuthorBio = post.author?.bio || "Author on Unzip";
   const cleanAuthorName =
     post.author?.firstName && post.author?.lastName
       ? `${post.author.firstName} ${post.author.lastName}`
-      : post.author?.firstName || post.author?.username || "Elena Rostova";
+      : post.author?.firstName || post.author?.username || "Author";
 
   const totalComments =
     postComments.length +
@@ -558,19 +386,23 @@ export default async function PostPage({ params }: PageProps) {
           <header className="mb-10 sm:mb-16">
             <div className="flex flex-wrap items-center gap-2 text-secondary font-label text-xs sm:text-[13px] leading-normal mb-3 sm:mb-4">
               <span className="uppercase tracking-widest text-primary font-semibold">
-                {post.category || "Essays"}
+                {postCategory}
               </span>
               <span>—</span>
               <time>{formattedDate}</time>
-              <span>·</span>
-              <span>{post.readTimeMinutes || 8} min read</span>
+              {post.readTimeMinutes && (
+                <>
+                  <span>·</span>
+                  <span>{post.readTimeMinutes} min read</span>
+                </>
+              )}
             </div>
             <h1 className="font-headline text-3xl sm:text-4xl md:text-5xl lg:text-[54px] font-bold leading-[1.15] md:leading-[1.1] tracking-tight text-primary mb-6 sm:mb-8 break-words">
               {post.title}
             </h1>
             <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-t border-b border-outline-variant/30 py-3.5 sm:py-4">
               <Link
-                href={`/profile/${post.author?.username || "elena_rostova"}`}
+                href={`/profile/${post.author?.username || ""}`}
                 className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0 flex-1"
               >
                 {post.author?.imageUrl ? (
@@ -581,7 +413,7 @@ export default async function PostPage({ params }: PageProps) {
                   />
                 ) : (
                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
-                    {cleanAuthorName[0]}
+                    {(cleanAuthorName || "A")[0].toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
@@ -606,21 +438,37 @@ export default async function PostPage({ params }: PageProps) {
           </header>
 
           {/* Featured Image */}
-          <div className="w-full mb-8 sm:mb-12 overflow-hidden bg-surface-container rounded-sm shadow-sm">
-            <img
-              className="w-full h-auto object-cover max-h-[280px] sm:max-h-[400px] md:max-h-[500px]"
-              src={getCleanCoverImage(post.coverImage)}
-              alt={post.title}
-            />
-          </div>
+          {post.coverImage && (
+            <div className="w-full mb-8 sm:mb-12 overflow-hidden bg-surface-container rounded-sm shadow-sm">
+              <img
+                className="w-full h-auto object-cover max-h-[280px] sm:max-h-[400px] md:max-h-[500px]"
+                src={getCleanCoverImage(post.coverImage)}
+                alt={post.title}
+              />
+            </div>
+          )}
 
           {/* Render article HTML directly */}
           <div
             className="prose-content font-body text-base sm:text-[18px] leading-[1.75] sm:leading-[1.8] space-y-6 sm:space-y-8 text-[#444748] select-text break-words"
             dangerouslySetInnerHTML={{
-              __html: post.contentHtml || `<p>${post.excerpt}</p>`,
+              __html: post.contentHtml || `<p>${post.excerpt || ""}</p>`,
             }}
           />
+
+          {/* Tags list */}
+          {postTagsList.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-8 sm:mt-12 pt-6 border-t border-outline-variant/20">
+              {postTagsList.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="font-label text-xs px-3 py-1 bg-surface-container rounded-full text-secondary"
+                >
+                  #{tag.name}
+                </span>
+              ))}
+            </div>
+          )}
         </article>
 
         {/* Interaction Bar */}
@@ -659,7 +507,7 @@ export default async function PostPage({ params }: PageProps) {
           <div className="flex flex-col gap-6 sm:gap-8 mb-16 sm:mb-24 md:mb-32 py-6 sm:py-8 border-t border-b border-outline-variant/30 font-body">
             <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
               <Link
-                href={`/profile/${post.author?.username || "elena_rostova"}`}
+                href={`/profile/${post.author?.username || ""}`}
                 className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0"
               >
                 {post.author?.imageUrl ? (
@@ -670,7 +518,7 @@ export default async function PostPage({ params }: PageProps) {
                   />
                 ) : (
                   <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
-                    {cleanAuthorName[0]}
+                    {(cleanAuthorName || "A")[0].toUpperCase()}
                   </div>
                 )}
                 <div>
@@ -696,8 +544,7 @@ export default async function PostPage({ params }: PageProps) {
               )}
             </div>
             <p className="text-sm sm:text-base leading-[1.6] text-[#444748] leading-relaxed break-words">
-              {cleanAuthorBio}. Exploring the bounds of visual quietness and
-              human cognition in hyper-connected spaces.
+              {cleanAuthorBio}
             </p>
           </div>
 
@@ -731,92 +578,98 @@ export default async function PostPage({ params }: PageProps) {
           <h3 className="font-headline text-2xl sm:text-3xl md:text-[32px] font-semibold leading-[1.3] mb-8 sm:mb-12 text-primary">
             Read Next
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
-            {recommendedPosts.map((rPost, idx) => {
-              const rDateStr = rPost.publishedAt
-                ? new Date(rPost.publishedAt).toLocaleDateString("en-US", {
+          {recommendedPosts.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-8">
+              {recommendedPosts.map((rPost, idx) => {
+                const rDateStr = rPost.publishedAt
+                  ? new Date(rPost.publishedAt).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
                     year: "numeric",
                   })
-                : "Oct 12, 2024";
+                  : "Recently published";
 
-              const category = rPost.category || "Design Theory";
-              const rPostSaved = userId && savedPostIds.has(rPost.id);
+                const category = rPost.tags?.[0] || "Essays";
+                const rPostSaved = userId && savedPostIds.has(rPost.id);
 
-              return (
-                <article key={rPost.id || idx} className="group cursor-pointer">
-                  <div className="aspect-[16/10] sm:aspect-[4/3] w-full mb-4 sm:mb-6 overflow-hidden rounded-lg bg-surface-container relative">
-                    <Link
-                      href={`/posts/${rPost.slug || rPost.id}`}
-                      className="absolute inset-0"
-                    >
-                      <img
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
-                        src={getCleanCoverImage(rPost.coverImage)}
-                        alt={rPost.title}
-                      />
-                    </Link>
-                    {/* Embedded Save button inside coverage card */}
-                    <SaveButton
-                      postId={rPost.id}
-                      initialSaved={!!rPostSaved}
-                      isSignedIn={!!userId}
-                      className="absolute top-3 right-3 z-20 p-2 rounded-sm bg-surface/80 backdrop-blur-sm text-[#626262] hover:text-primary transition-colors duration-200 group/bookmark hover:scale-105 cursor-pointer"
-                    />
-                  </div>
-                  <div>
-                    <Link href={`/posts/${rPost.slug || rPost.id}`}>
-                      <div>
-                        <div className="flex items-center gap-3 mb-2.5 sm:mb-3">
-                          <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
-                            {category}
-                          </span>
-                          <span className="font-label text-caption text-secondary">
-                            {rDateStr}
-                          </span>
-                          {rPost.readTimeMinutes && (
-                            <span className="font-label text-caption text-secondary ml-auto">
-                              • {rPost.readTimeMinutes} min read
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-headline text-lg sm:text-headline-sm text-primary mb-2 sm:mb-3 group-hover:text-secondary transition-colors line-clamp-2">
-                          {rPost.title}
-                        </h3>
-                        <p className="font-body text-sm sm:text-body-md text-secondary line-clamp-3">
-                          {rPost.excerpt}
-                        </p>
-                      </div>
-                    </Link>
-                    {rPost.author && (
+                return (
+                  <article key={rPost.id || idx} className="group cursor-pointer">
+                    <div className="aspect-[16/10] sm:aspect-[4/3] w-full mb-4 sm:mb-6 overflow-hidden rounded-lg bg-surface-container relative">
                       <Link
-                        href={`/profile/${rPost.author.username || "elena_rostova"}`}
-                        className="flex items-center gap-2 mt-4 pt-2 border-t border-outline-variant/30 hover:opacity-80 transition-opacity w-fit"
+                        href={`/posts/${rPost.slug || rPost.id}`}
+                        className="absolute inset-0"
                       >
-                        {rPost.author.imageUrl ? (
-                          <img
-                            src={rPost.author.imageUrl}
-                            alt={rPost.author.username || ""}
-                            className="w-6 h-6 rounded-full object-cover shrink-0"
-                          />
-                        ) : (
-                          <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
-                            {(rPost.author.firstName || "U")[0]}
-                          </div>
-                        )}
-                        <span className="font-label text-xs text-[#626262]">
-                          {rPost.author.firstName ||
-                            rPost.author.username ||
-                            "Elena Rostova"}
-                        </span>
+                        <img
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
+                          src={getCleanCoverImage(rPost.coverImage)}
+                          alt={rPost.title}
+                        />
                       </Link>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                      {/* Embedded Save button inside coverage card */}
+                      <SaveButton
+                        postId={rPost.id}
+                        initialSaved={!!rPostSaved}
+                        isSignedIn={!!userId}
+                        className="absolute top-3 right-3 z-20 p-2 rounded-sm bg-surface/80 backdrop-blur-sm text-[#626262] hover:text-primary transition-colors duration-200 group/bookmark hover:scale-105 cursor-pointer"
+                      />
+                    </div>
+                    <div>
+                      <Link href={`/posts/${rPost.slug || rPost.id}`}>
+                        <div>
+                          <div className="flex items-center gap-3 mb-2.5 sm:mb-3">
+                            <span className="font-label text-caption text-secondary uppercase tracking-wider bg-surface-variant px-2 py-1 rounded-sm">
+                              {category}
+                            </span>
+                            <span className="font-label text-caption text-secondary">
+                              {rDateStr}
+                            </span>
+                            {rPost.readTimeMinutes && (
+                              <span className="font-label text-caption text-secondary ml-auto">
+                                • {rPost.readTimeMinutes} min read
+                              </span>
+                            )}
+                          </div>
+                          <h3 className="font-headline text-lg sm:text-headline-sm text-primary mb-2 sm:mb-3 group-hover:text-secondary transition-colors line-clamp-2">
+                            {rPost.title}
+                          </h3>
+                          <p className="font-body text-sm sm:text-body-md text-secondary line-clamp-3">
+                            {rPost.excerpt}
+                          </p>
+                        </div>
+                      </Link>
+                      {rPost.author && (
+                        <Link
+                          href={`/profile/${rPost.author.username || ""}`}
+                          className="flex items-center gap-2 mt-4 pt-2 border-t border-outline-variant/30 hover:opacity-80 transition-opacity w-fit"
+                        >
+                          {rPost.author.imageUrl ? (
+                            <img
+                              src={rPost.author.imageUrl}
+                              alt={rPost.author.username || ""}
+                              className="w-6 h-6 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0">
+                              {(rPost.author.firstName || rPost.author.username || "A")[0].toUpperCase()}
+                            </div>
+                          )}
+                          <span className="font-label text-xs text-[#626262]">
+                            {rPost.author.firstName
+                              ? `${rPost.author.firstName} ${rPost.author.lastName || ""}`.trim()
+                              : rPost.author.username || "Author"}
+                          </span>
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-secondary font-body text-body-md italic">
+              No recommended stories available right now. Check back soon!
+            </p>
+          )}
         </div>
       </section>
 

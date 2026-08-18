@@ -2,8 +2,8 @@ import { SignInButton, SignUpButton, Show } from "@clerk/nextjs";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { db } from "../db/index";
-import { posts, users, readingList } from "../db/schema";
-import { eq, desc } from "drizzle-orm";
+import { posts, users, readingList, tags, postTags } from "../db/schema";
+import { eq, desc, inArray } from "drizzle-orm";
 import SaveButton from "@/components/SaveButton";
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
@@ -22,7 +22,7 @@ export default async function Home() {
 
   let featuredPosts: any[] = [];
   try {
-    featuredPosts = await db
+    const dbPosts = await db
       .select({
         id: posts.id,
         slug: posts.slug,
@@ -43,6 +43,27 @@ export default async function Home() {
       .where(eq(posts.status, "published"))
       .orderBy(desc(posts.publishedAt))
       .limit(3);
+
+    if (dbPosts.length > 0) {
+      const postIds = dbPosts.map((p) => p.id);
+      const postTagRows = await db
+        .select({
+          postId: postTags.postId,
+          tagId: tags.id,
+          name: tags.name,
+          slug: tags.slug,
+        })
+        .from(postTags)
+        .innerJoin(tags, eq(postTags.tagId, tags.id))
+        .where(inArray(postTags.postId, postIds));
+
+      featuredPosts = dbPosts.map((p) => ({
+        ...p,
+        tags: postTagRows
+          .filter((t) => t.postId === p.id)
+          .map((t) => t.name),
+      }));
+    }
   } catch (error) {
     console.error("Failed to query posts from database:", error);
   }
@@ -59,6 +80,7 @@ export default async function Home() {
         "https://lh3.googleusercontent.com/aida-public/AB6AXuAbGyYTaLo5XVkKoppm42hJ-lKCqKyvIq9iE3deFW6qyuFyqNWtF8mpeT_hCJtyJeXpVnfB5xz6_8Oya85dKE5qPePKy211su7cHkifX99C88KYAW-wX7fi20kBD9-bePGT-n5K5qRyh4HQ4HSkKMIL7yCT269vq6VXRLWSctNYla7nyp1JqZl_bRXHGoYtkkNdWky9hMvZ80z3b0kf9ahS5tUdTrXkVX_NI_qZrjg7GNQuWi5MZrI4",
       publishedAt: new Date("2024-10-12"),
       category: "Design",
+      tags: ["Design", "Architecture"],
       readTimeMinutes: 5,
       author: {
         username: "brutalist_mind",
@@ -77,6 +99,7 @@ export default async function Home() {
         "https://lh3.googleusercontent.com/aida-public/AB6AXuAPfvWqWE55_chZNfrAWKyHx57dK13t4F8VbUtXdOZg_rnTGL7lU6bsPbYBfNyWJCt_ECsZY6qG4mLCT90nUKpaxm6UAIhWHNYZTmQbXxHzpZfKBTksiyqJv2QtB4_wIcFZ60Hw8LCuQAvbSu9SqzjfluajLJ9Nqq4trpxvsLf8tVa4uJhFQPIaPKDcT--w9lLPjVsUOtaBZxh4x9PZnpygriSZX6rZy2hjyV4M6wV5os0oM99jSxNz",
       publishedAt: new Date("2024-10-10"),
       category: "Philosophy",
+      tags: ["Philosophy", "Typography"],
       readTimeMinutes: 7,
       author: {
         username: "typesetter",
@@ -95,6 +118,7 @@ export default async function Home() {
         "https://lh3.googleusercontent.com/aida-public/AB6AXuBGPGx3CSosNB43uBwEBqrn5EDonIrSf3EeU_9h5LnDQc9ojIvOVIriEcSpRLpmz9sviUY3H9AkNY03kUBgcGcCuf-G6r-ceyPV_arYIyS_gEgZaNGv0nWKw5zgZJYpJrkF_ZaeRBWbPpo3uP9ClvQ2i6GBgs1F3JLbzk3E0afdDVMIyGZhLJqx0niLBafQx134V2Eb3C-2i9jVOgrRG3VBEy74vCGiRl-KH4zJgCETvXv4EN1v2i1j",
       publishedAt: new Date("2024-10-05"),
       category: "Culture",
+      tags: ["Culture", "Focus"],
       readTimeMinutes: 10,
       author: {
         username: "calm_tech",
@@ -189,7 +213,14 @@ export default async function Home() {
               })
               : "Oct 12, 2024";
 
-            const category = post.category || "Design";
+            const category =
+              (Array.isArray(post.tags) && post.tags.length > 0
+                ? typeof post.tags[0] === "string"
+                  ? post.tags[0]
+                  : post.tags[0]?.name
+                : null) ||
+              post.category ||
+              "Essays";
 
             return (
               <div key={post.id || idx} className="group block">
