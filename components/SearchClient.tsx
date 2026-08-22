@@ -3,6 +3,7 @@
 import { useState, useEffect, useTransition, useCallback, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import FollowButton from "./FollowButton";
 import {
@@ -196,14 +197,14 @@ export default function SearchClient({
 
   const getCleanCoverImage = (url?: string | null) => {
     if (!url || url.includes("proton.me")) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
 
   const getCleanAvatar = (url?: string | null) => {
     if (!url) {
-      return "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80";
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
@@ -362,12 +363,14 @@ export default function SearchClient({
                         >
                           <Link
                             href={`/posts/${article.slug || article.id}`}
-                            className="w-full sm:w-32 sm:h-32 h-44 flex-shrink-0 overflow-hidden  border border-outline-variant bg-surface-container block"
+                            className="w-full sm:w-32 sm:h-32 h-44 flex-shrink-0 overflow-hidden  border border-outline-variant bg-surface-container block relative"
                           >
-                            <img
+                            <Image
                               src={getCleanCoverImage(article.coverImage)}
                               alt={article.title}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 grayscale group-hover:grayscale-0"
+                              fill
+                              sizes="(max-width: 640px) 100vw, 128px"
+                              className="object-cover group-hover:scale-105 transition-transform duration-300 grayscale group-hover:grayscale-0"
                             />
                           </Link>
 
@@ -463,10 +466,12 @@ export default function SearchClient({
                             href={`/profile/${author.username}`}
                             className="flex items-center gap-4 flex-grow min-w-0"
                           >
-                            <div className="w-12 h-12 rounded-full overflow-hidden border border-outline-variant flex-shrink-0 bg-surface-container">
-                              <img
+                            <div className="w-12 h-12 rounded-full overflow-hidden border border-outline-variant flex-shrink-0 bg-surface-container relative">
+                              <Image
                                 src={getCleanAvatar(author.imageUrl)}
                                 alt={fullName}
+                                width={48}
+                                height={48}
                                 className="w-full h-full object-cover"
                               />
                             </div>

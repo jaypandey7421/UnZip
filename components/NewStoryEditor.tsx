@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { JSONContent, Editor } from "@tiptap/react";
 import NewStoryNavbar from "./NewStoryNavbar";
 import TipTapEditor from "./TipTapEditor";
@@ -370,10 +371,13 @@ export default function NewStoryEditor({ initialPost }: NewStoryEditorProps) {
 
             {coverImage ? (
               <div className="relative group w-full aspect-[16/9] rounded-sm overflow-hidden border border-outline-variant/60 bg-surface-container">
-                <img
+                <Image
                   src={coverImage}
                   alt="Post Cover"
-                  className="w-full h-full object-cover"
+                  fill
+                  unoptimized={coverImage.startsWith("blob:") || coverImage.startsWith("data:")}
+                  sizes="(max-width: 768px) 100vw, 380px"
+                  className="object-cover"
                 />
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                   <button

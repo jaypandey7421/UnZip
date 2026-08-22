@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import CommentLikeButton from "./CommentLikeButton";
 import {
   addComment,
@@ -138,10 +139,12 @@ function ReplyItemView({
   return (
     <div className="flex gap-3">
       {reply.author?.imageUrl ? (
-        <img
+        <Image
           className="w-8 h-8 rounded-full object-cover shrink-0 border border-outline-variant/30"
           src={reply.author.imageUrl}
           alt={replierName}
+          width={32}
+          height={32}
         />
       ) : (
         <div className="w-8 h-8 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0 text-primary">
@@ -364,10 +367,12 @@ export default function CommentItem({
     <div className="flex gap-4">
       {/* Avatar */}
       {!isDeleted && comment.author?.imageUrl ? (
-        <img
+        <Image
           className="w-10 h-10 rounded-full object-cover shrink-0"
           src={comment.author.imageUrl}
           alt={commenterName}
+          width={40}
+          height={40}
         />
       ) : (
         <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-xs font-bold shrink-0 text-primary">

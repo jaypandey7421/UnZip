@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useClerk } from "@clerk/nextjs";
 import SaveButton from "./SaveButton";
 
@@ -52,7 +53,7 @@ export default function FeedView({
 
   const getCleanCoverImage = (url?: string | null) => {
     if (!url || url.includes("proton.me")) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
@@ -176,12 +177,14 @@ export default function FeedView({
               <div className="w-full sm:w-48 h-36 shrink-0 bg-surface-container overflow-hidden relative">
                 <Link
                   href={`/posts/${post.slug || post.id}`}
-                  className="block w-full h-full"
+                  className="block w-full h-full relative"
                 >
-                  <img
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 grayscale group-hover:grayscale-0"
+                  <Image
+                    className="object-cover group-hover:scale-105 transition-transform duration-500 grayscale group-hover:grayscale-0"
                     src={getCleanCoverImage(post.coverImage)}
                     alt={post.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, 192px"
                   />
                 </Link>
               </div>
@@ -224,10 +227,12 @@ export default function FeedView({
                       className="flex items-center gap-2 hover:opacity-80 transition-opacity"
                     >
                       {post.author.imageUrl ? (
-                        <img
+                        <Image
                           className="w-6 h-6 rounded-full object-cover shrink-0 border border-outline-variant/30"
                           src={post.author.imageUrl}
                           alt={authorName}
+                          width={24}
+                          height={24}
                         />
                       ) : (
                         <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0 text-primary">

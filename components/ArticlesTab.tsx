@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export interface Post {
   id: string;
@@ -22,11 +23,8 @@ interface ArticlesTabProps {
 
 export default function ArticlesTab({ publishedPosts }: ArticlesTabProps) {
   const getCleanCoverImage = (url: string | null) => {
-    if (!url) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
-    }
-    if (url.includes("proton.me")) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
+    if (!url || url.includes("proton.me")) {
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
@@ -64,10 +62,12 @@ export default function ArticlesTab({ publishedPosts }: ArticlesTabProps) {
                 </div>
                 <div className="w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-28 shrink-0 overflow-hidden border border-outline-variant/30 bg-surface-container relative rounded-sm">
                   <Link href={`/posts/${post.slug || post.id}`} className="absolute inset-0">
-                    <img
+                    <Image
                       src={getCleanCoverImage(post.coverImage)}
                       alt={post.title}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 group-hover:scale-102 transition-transform duration-400"
+                      fill
+                      sizes="(max-width: 640px) 80px, (max-width: 768px) 112px, 144px"
+                      className="object-cover grayscale group-hover:grayscale-0 group-hover:scale-102 transition-transform duration-400"
                     />
                   </Link>
                 </div>
@@ -75,6 +75,7 @@ export default function ArticlesTab({ publishedPosts }: ArticlesTabProps) {
             );
           })}
         </div>
+
       ) : (
         <div className="text-center py-12 bg-surface-container-lowest border border-outline-variant/30 rounded-lg">
           <p className="text-secondary font-body text-body-md italic">

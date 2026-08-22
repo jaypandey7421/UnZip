@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import ArticlesTab from "./ArticlesTab";
 import DraftsTab from "./DraftsTab";
 import ReadingListTab from "./ReadingListTab";
@@ -54,8 +55,7 @@ const elenaBookmarks = [
     slug: "on-typography-and-layout",
     excerpt:
       "An exploration of the core principles that define beautiful, readable typesetting. Bringhurst bridges the gap between traditional craft and digital precision.",
-    coverImage:
-      "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80",
+    coverImage: "/img/fallbackImage.jpg",
     status: "published" as const,
     updatedAt: new Date(),
     contentHtml: null,
@@ -71,8 +71,7 @@ const elenaBookmarks = [
     slug: "the-design-of-everyday-things",
     excerpt:
       "An essential guide to how design serves people and why good design starts with an understanding of human psychology.",
-    coverImage:
-      "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80",
+    coverImage: "/img/fallbackImage.jpg",
     status: "published" as const,
     updatedAt: new Date(),
     contentHtml: null,
@@ -137,12 +136,14 @@ export default function ProfileClient({
       {/* Profile Header */}
       <section className="flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8 mb-10 sm:mb-16">
         {/* Avatar */}
-        <div className="w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full overflow-hidden border border-outline-variant/60 shrink-0 bg-surface-container shadow-sm">
+        <div className="w-28 h-28 sm:w-36 sm:h-36 md:w-40 md:h-40 rounded-full overflow-hidden border border-outline-variant/60 shrink-0 bg-surface-container shadow-sm relative">
           {user.imageUrl ? (
-            <img
+            <Image
               alt={`Profile Photo of ${cleanFullName}`}
-              className="w-full h-full object-cover"
+              className="object-cover"
               src={user.imageUrl}
+              fill
+              sizes="(max-width: 640px) 112px, (max-width: 768px) 144px, 160px"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-secondary-container text-primary font-headline text-3xl sm:text-4xl font-bold">

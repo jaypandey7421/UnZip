@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import FeedView from "@/components/FeedView";
 import FollowButton from "@/components/FollowButton";
 import Link from "next/link";
+import Image from "next/image";
 
 export default async function FeedPage() {
   const { userId } = await auth();
@@ -329,9 +330,11 @@ export default async function FeedPage() {
                         className="flex items-start gap-3 flex-1 group"
                       >
                         {author.imageUrl ? (
-                          <img
+                          <Image
                             src={author.imageUrl}
                             alt={authorName}
+                            width={40}
+                            height={40}
                             className="w-10 h-10 rounded-full object-cover border border-outline-variant/30 shrink-0 group-hover:opacity-80 transition-opacity"
                           />
                         ) : (

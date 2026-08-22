@@ -20,6 +20,7 @@ import {
 import { eq, desc, and, ne, count, inArray } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
+import Image from "next/image";
 import Footer from "@/components/Footer";
 
 interface PageProps {
@@ -363,11 +364,8 @@ export default async function PostPage({ params }: PageProps) {
     postComments.reduce((acc, c) => acc + (c.replies?.length || 0), 0);
 
   const getCleanCoverImage = (url: string | null) => {
-    if (!url) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
-    }
-    if (url.includes("proton.me")) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
+    if (!url || url.includes("proton.me")) {
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
@@ -406,10 +404,12 @@ export default async function PostPage({ params }: PageProps) {
                 className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0 flex-1"
               >
                 {post.author?.imageUrl ? (
-                  <img
+                  <Image
                     className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover shrink-0"
                     src={post.author.imageUrl}
                     alt={cleanAuthorName}
+                    width={48}
+                    height={48}
                   />
                 ) : (
                   <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-secondary-container flex items-center justify-center text-sm font-bold shrink-0">
@@ -439,11 +439,13 @@ export default async function PostPage({ params }: PageProps) {
 
           {/* Featured Image */}
           {post.coverImage && (
-            <div className="w-full mb-8 sm:mb-12 overflow-hidden bg-surface-container rounded-sm shadow-sm">
-              <img
-                className="w-full h-auto object-cover max-h-[280px] sm:max-h-[400px] md:max-h-[500px]"
+            <div className="w-full mb-8 sm:mb-12 overflow-hidden bg-surface-container rounded-sm shadow-sm relative aspect-[16/9] max-h-[280px] sm:max-h-[400px] md:max-h-[500px]">
+              <Image
+                className="object-cover"
                 src={getCleanCoverImage(post.coverImage)}
                 alt={post.title}
+                fill
+                sizes="(max-width: 768px) 100vw, 720px"
               />
             </div>
           )}
@@ -511,9 +513,11 @@ export default async function PostPage({ params }: PageProps) {
                 className="flex items-center gap-3 sm:gap-4 hover:opacity-85 transition-opacity min-w-0"
               >
                 {post.author?.imageUrl ? (
-                  <img
+                  <Image
                     src={post.author.imageUrl}
                     alt={cleanAuthorName}
+                    width={48}
+                    height={48}
                     className="w-12 h-12 rounded-full object-cover shrink-0"
                   />
                 ) : (
@@ -599,10 +603,12 @@ export default async function PostPage({ params }: PageProps) {
                         href={`/posts/${rPost.slug || rPost.id}`}
                         className="absolute inset-0"
                       >
-                        <img
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
+                        <Image
+                          className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
                           src={getCleanCoverImage(rPost.coverImage)}
                           alt={rPost.title}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
                         />
                       </Link>
                       {/* Embedded Save button inside coverage card */}
@@ -643,9 +649,11 @@ export default async function PostPage({ params }: PageProps) {
                           className="flex items-center gap-2 mt-4 pt-2 border-t border-outline-variant/30 hover:opacity-80 transition-opacity w-fit"
                         >
                           {rPost.author.imageUrl ? (
-                            <img
+                            <Image
                               src={rPost.author.imageUrl}
                               alt={rPost.author.username || ""}
+                              width={24}
+                              height={24}
                               className="w-6 h-6 rounded-full object-cover shrink-0"
                             />
                           ) : (

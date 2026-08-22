@@ -1,6 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
+import Image from "next/image";
 
 interface NewStoryPreviewModalProps {
   isOpen: boolean;
@@ -37,7 +38,7 @@ export default function NewStoryPreviewModal({
 
   const authorAvatar =
     user?.imageUrl ||
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80";
+    "/img/fallbackImage.jpg";
 
   const words = contentHtml.replace(/<[^>]*>/g, " ").trim().split(/\s+/).filter(Boolean).length;
   const readTime = Math.max(1, Math.ceil(words / 200));
@@ -110,9 +111,11 @@ export default function NewStoryPreviewModal({
 
             {/* Author Meta */}
             <div className="flex items-center gap-4 py-4 border-y border-outline-variant/40 mb-10">
-              <img
+              <Image
                 src={authorAvatar}
                 alt={authorName}
+                width={40}
+                height={40}
                 className="w-10 h-10 rounded-full object-cover border border-outline-variant/40"
               />
               <div className="flex flex-col">
@@ -127,11 +130,14 @@ export default function NewStoryPreviewModal({
 
             {/* Cover Image */}
             {coverImage && (
-              <div className="w-full aspect-[16/9] rounded-sm overflow-hidden mb-12 border border-outline-variant/30">
-                <img
+              <div className="w-full aspect-[16/9] rounded-sm overflow-hidden mb-12 border border-outline-variant/30 relative">
+                <Image
                   src={coverImage}
-                  alt={title}
-                  className="w-full h-full object-cover"
+                  alt={title || "Cover image"}
+                  fill
+                  unoptimized={coverImage.startsWith("blob:") || coverImage.startsWith("data:")}
+                  sizes="720px"
+                  className="object-cover"
                 />
               </div>
             )}

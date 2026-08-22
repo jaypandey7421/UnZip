@@ -7,6 +7,7 @@ import { eq, desc, inArray } from "drizzle-orm";
 import SaveButton from "@/components/SaveButton";
 import Navbar from "@/components/Navbar";
 import Link from "next/link";
+import Image from "next/image";
 import Footer from "@/components/Footer";
 
 export default async function Home() {
@@ -133,7 +134,7 @@ export default async function Home() {
 
   const getCleanCoverImage = (url: string | null) => {
     if (!url || url.includes("proton.me")) {
-      return "https://images.unsplash.com/photo-1516979187457-637abb4f9353?auto=format&fit=crop&w=800&q=80";
+      return "/img/fallbackImage.jpg";
     }
     return url;
   };
@@ -231,10 +232,12 @@ export default async function Home() {
                         href={`/posts/${post.slug || post.id}`}
                         className="absolute inset-0"
                       >
-                        <img
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
+                        <Image
+                          className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out grayscale group-hover:grayscale-0"
                           src={getCleanCoverImage(post.coverImage)}
                           alt={post.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
                         />
                       </Link>
                       <SaveButton
@@ -273,10 +276,12 @@ export default async function Home() {
                       className="mt-4 flex items-center gap-2 hover:opacity-80 transition-opacity w-fit"
                     >
                       {post.author.imageUrl ? (
-                        <img
+                        <Image
                           className="w-6 h-6 rounded-full object-cover shrink-0"
                           src={post.author.imageUrl}
                           alt={post.author.username || ""}
+                          width={24}
+                          height={24}
                         />
                       ) : (
                         <div className="w-6 h-6 rounded-full bg-secondary-container flex items-center justify-center text-[10px] font-bold shrink-0 text-primary">
